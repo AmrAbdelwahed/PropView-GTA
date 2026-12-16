@@ -1,0 +1,288 @@
+{
+  "project": {
+    "title": "Dubai From My Window",
+    "subtitle": "Interactive 3D Opera District Reconstruction & Wan 2.2 Residences",
+    "coordinates": "25.1948° N · 55.2744° E",
+    "sourcePhoto": "/media/photos/window-source-wide.jpg",
+    "modelAttribution": "Gemini 4 Carbon (3D & Shaders) + Wan 2.2 FLF2V Pipeline"
+  },
+  "spatialEstimates": [
+    {
+      "feature": "Twin Opera Towers & Stepped Balconies",
+      "method": "Measured floor slab rhythm from window reference (64 & 56 tiers)",
+      "estimate": "3.55 m residential floor-to-floor height; 2.4 m cantilevered glass terrace setbacks on upper crown tiers."
+    },
+    {
+      "feature": "Landscaped Multi-Tier Pool Podium",
+      "method": "Perspective footprint triangulation against 6-lane boulevard",
+      "estimate": "4-level travertine & planted podium (18.5 m height) housing twin turquoise resort pools and palm promenade."
+    },
+    {
+      "feature": "Elevated S-Curve Highway Viaduct",
+      "method": "Spline curve fitted to entry/exit piers and lane striping",
+      "estimate": "142 m curvature radius, 10.2 m pier clearance over ground intersection, 4 directional lanes."
+    },
+    {
+      "feature": "Arabian Gulf Horizon & Solar Trajectory",
+      "method": "West-northwest window bearing (~288° WNW) toward Jumeirah coast",
+      "estimate": "Solar azimuth sweeps from high eastern morning sun across western Gulf golden hour into 2700K-4100K night emissive interiors."
+    }
+  ],
+  "wan22Pipeline": {
+    "model": "Wan-AI/Wan2.2-I2V-A14B (First-Last-Frame FLF2V)",
+    "license": "Apache 2.0 Open-Weights (Zero Higgsfield Dependency)",
+    "resolution": "1280×720 native (81 frames @ 16 fps) → FFmpeg stitched & Lanczos upscaled to 1920×1080",
+    "prompt": "Create a realistic walkthrough of this space using the references. Move slowly forward at eye level in one smooth shot. Keep the layout, furniture and lighting exactly as shown. Don't add, remove or move anything.",
+    "cliCommand": "FAL_KEY=$FAL_KEY python3 scripts/generate_walkthrough_wan22.py --provider fal --keyframes public/media/photos/t2-unit-entry.jpg public/media/photos/t2-unit-mid.jpg public/media/photos/t2-unit-window.jpg --output public/media/walkthroughs/t2-walkthrough.mp4"
+  },
+  "buildings": [
+    {
+      "id": "opera-tower-2",
+      "name": "Address Residences Dubai Opera — Tower 2",
+      "shortName": "Opera Tower 2",
+      "district": "Opera District · South Sail",
+      "floors": 56,
+      "heightMeters": 202,
+      "startingRent": "AED 295,000 / yr",
+      "startingRentUsd": "$80,300 / yr",
+      "availableCount": 2,
+      "cameraFocus": {
+        "position": [34, 62, 74],
+        "target": [-10, 38, -8]
+      },
+      "units": [
+        {
+          "id": "t2-4204",
+          "code": "Residence 4204",
+          "title": "2-Bedroom Stepped Balcony Signature",
+          "beds": 2,
+          "baths": 2.5,
+          "area": "1,650 sq ft · 153 m²",
+          "floor": 42,
+          "rentAed": "AED 340,000 / yr",
+          "rentUsd": "$92,580 / yr",
+          "exposure": "Southwest Skyline & Boulevard View",
+          "walkthroughVideo": "/media/walkthroughs/t2-walkthrough.mp4",
+          "floorPlan": "/media/floorplans/t2-floorplan.jpg",
+          "walkthroughPath": [
+            { "label": "KF 1 · Entry Foyer", "time": 0.0, "x": 50, "y": 78 },
+            { "label": "KF 2 · Living Salon", "time": 4.2, "x": 49, "y": 50 },
+            { "label": "KF 3 · Stepped Balcony", "time": 8.0, "x": 49, "y": 24 }
+          ],
+          "photos": [
+            {
+              "src": "/media/photos/t2-unit-entry.jpg",
+              "caption": "Keyframe 1 — Entry foyer looking through living & dining toward balcony glass"
+            },
+            {
+              "src": "/media/photos/t2-unit-mid.jpg",
+              "caption": "Keyframe 2 — Mid-salon eye-level forward position (2.5 m forward)"
+            },
+            {
+              "src": "/media/photos/t2-unit-window.jpg",
+              "caption": "Keyframe 3 — Stepped glass balcony threshold overlooking Downtown towers"
+            }
+          ]
+        },
+        {
+          "id": "t2-2105",
+          "code": "Residence 2105",
+          "title": "2-Bedroom Podium & Pool Terrace Suite",
+          "beds": 2,
+          "baths": 2.5,
+          "area": "1,580 sq ft · 147 m²",
+          "floor": 21,
+          "rentAed": "AED 295,000 / yr",
+          "rentUsd": "$80,300 / yr",
+          "exposure": "West Gulf Horizon & Resort Pool View",
+          "walkthroughVideo": "/media/walkthroughs/t2-walkthrough.mp4",
+          "floorPlan": "/media/floorplans/t2-floorplan.jpg",
+          "walkthroughPath": [
+            { "label": "KF 1 · Entry Foyer", "time": 0.0, "x": 50, "y": 78 },
+            { "label": "KF 2 · Living Salon", "time": 4.2, "x": 49, "y": 50 },
+            { "label": "KF 3 · Stepped Balcony", "time": 8.0, "x": 49, "y": 24 }
+          ],
+          "photos": [
+            {
+              "src": "/media/photos/t2-unit-entry.jpg",
+              "caption": "Open-plan travertine living and dining salon"
+            },
+            {
+              "src": "/media/photos/t2-unit-window.jpg",
+              "caption": "Full-width cantilevered glass balcony"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "opera-tower-1",
+      "name": "Address Residences Dubai Opera — Tower 1",
+      "shortName": "Opera Tower 1",
+      "district": "Opera District · North Sail Flagship",
+      "floors": 64,
+      "heightMeters": 230,
+      "startingRent": "AED 420,000 / yr",
+      "startingRentUsd": "$114,360 / yr",
+      "availableCount": 2,
+      "cameraFocus": {
+        "position": [16, 72, 70],
+        "target": [-34, 46, -16]
+      },
+      "units": [
+        {
+          "id": "t1-5801",
+          "code": "Sky Penthouse 58A",
+          "title": "3-Bedroom Corner Sky Penthouse",
+          "beds": 3,
+          "baths": 4,
+          "area": "4,600 sq ft · 428 m²",
+          "floor": 58,
+          "rentAed": "AED 640,000 / yr",
+          "rentUsd": "$174,270 / yr",
+          "exposure": "270° Arabian Gulf & Downtown Skyline",
+          "walkthroughVideo": "/media/walkthroughs/t1-walkthrough.mp4",
+          "floorPlan": "/media/floorplans/t1-floorplan.jpg",
+          "walkthroughPath": [
+            { "label": "KF 1 · Grand Corner Salon", "time": 0.0, "x": 69, "y": 46 },
+            { "label": "KF 2 · Corner Curtain Wall", "time": 5.2, "x": 76, "y": 28 }
+          ],
+          "photos": [
+            {
+              "src": "/media/photos/t1-penthouse-living.jpg",
+              "caption": "Keyframe 1 — Double-aspect corner salon with curved bouclé seating at blue hour"
+            },
+            {
+              "src": "/media/photos/t1-penthouse-window.jpg",
+              "caption": "Keyframe 2 — Forward corner curtain wall overlooking illuminated highway viaduct"
+            }
+          ]
+        },
+        {
+          "id": "t1-3603",
+          "code": "Residence 3603",
+          "title": "2-Bedroom Gulf Horizon Residence",
+          "beds": 2,
+          "baths": 2.5,
+          "area": "1,690 sq ft · 157 m²",
+          "floor": 36,
+          "rentAed": "AED 420,000 / yr",
+          "rentUsd": "$114,360 / yr",
+          "exposure": "Northwest Coastline & Podium Gardens",
+          "walkthroughVideo": "/media/walkthroughs/t2-walkthrough.mp4",
+          "floorPlan": "/media/floorplans/t2-floorplan.jpg",
+          "walkthroughPath": [
+            { "label": "KF 1 · Entry Foyer", "time": 0.0, "x": 50, "y": 78 },
+            { "label": "KF 2 · Living Salon", "time": 4.2, "x": 49, "y": 50 },
+            { "label": "KF 3 · Stepped Balcony", "time": 8.0, "x": 49, "y": 24 }
+          ],
+          "photos": [
+            {
+              "src": "/media/photos/t2-unit-entry.jpg",
+              "caption": "Warm travertine living room at golden hour"
+            },
+            {
+              "src": "/media/photos/t2-unit-mid.jpg",
+              "caption": "Panoramic floor-to-ceiling sliding doors"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boulevard-point",
+      "name": "Boulevard Point — Downtown East",
+      "shortName": "Boulevard Point",
+      "district": "Mohammed Bin Rashid Boulevard",
+      "floors": 63,
+      "heightMeters": 220,
+      "startingRent": "AED 365,000 / yr",
+      "startingRentUsd": "$99,390 / yr",
+      "availableCount": 1,
+      "cameraFocus": {
+        "position": [68, 66, 76],
+        "target": [26, 42, -38]
+      },
+      "units": [
+        {
+          "id": "bp-4902",
+          "code": "Sky Suite 4902",
+          "title": "3-Bedroom Boulevard Corner Suite",
+          "beds": 3,
+          "baths": 3.5,
+          "area": "3,420 sq ft · 318 m²",
+          "floor": 49,
+          "rentAed": "AED 510,000 / yr",
+          "rentUsd": "$138,870 / yr",
+          "exposure": "Full Downtown Corridor & Viaduct Sweep",
+          "walkthroughVideo": "/media/walkthroughs/t1-walkthrough.mp4",
+          "floorPlan": "/media/floorplans/t1-floorplan.jpg",
+          "walkthroughPath": [
+            { "label": "KF 1 · Corner Living", "time": 0.0, "x": 69, "y": 46 },
+            { "label": "KF 2 · Panorama Glass", "time": 5.2, "x": 76, "y": 28 }
+          ],
+          "photos": [
+            {
+              "src": "/media/photos/t1-penthouse-living.jpg",
+              "caption": "Corner living salon overlooking Downtown Dubai"
+            },
+            {
+              "src": "/media/photos/t1-penthouse-window.jpg",
+              "caption": "Twilight corridor view from floor 49"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "financial-prism",
+      "name": "Financial Center Prism Tower",
+      "shortName": "Prism Tower",
+      "district": "Financial Center Corridor",
+      "floors": 48,
+      "heightMeters": 176,
+      "startingRent": "AED 275,000 / yr",
+      "startingRentUsd": "$74,880 / yr",
+      "availableCount": 1,
+      "cameraFocus": {
+        "position": [94, 58, 72],
+        "target": [62, 36, -30]
+      },
+      "units": [
+        {
+          "id": "fp-3108",
+          "code": "Residence 3108",
+          "title": "2-Bedroom Architectural Glass Suite",
+          "beds": 2,
+          "baths": 2.5,
+          "area": "1,650 sq ft · 153 m²",
+          "floor": 31,
+          "rentAed": "AED 275,000 / yr",
+          "rentUsd": "$74,880 / yr",
+          "exposure": "South Boulevard & Opera Towers View",
+          "walkthroughVideo": "/media/walkthroughs/t2-walkthrough.mp4",
+          "floorPlan": "/media/floorplans/t2-floorplan.jpg",
+          "walkthroughPath": [
+            { "label": "KF 1 · Entry Foyer", "time": 0.0, "x": 50, "y": 78 },
+            { "label": "KF 2 · Living Salon", "time": 4.2, "x": 49, "y": 50 },
+            { "label": "KF 3 · Terrace", "time": 8.0, "x": 49, "y": 24 }
+          ],
+          "photos": [
+            {
+              "src": "/media/photos/t2-unit-entry.jpg",
+              "caption": "Sunlit living & dining suite"
+            },
+            {
+              "src": "/media/photos/t2-unit-mid.jpg",
+              "caption": "Mid-room dolly view toward terrace"
+            },
+            {
+              "src": "/media/photos/t2-unit-window.jpg",
+              "caption": "Open terrace overlooking Opera District"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

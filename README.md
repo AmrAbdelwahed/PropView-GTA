@@ -1,0 +1,117 @@
+# PropView GTA — Mississauga & Toronto 3D Sun-View & Wan 2.2 MLS Walkthrough Platform
+
+An Ontario **PropTx MLS® Article 6** and **RECO (Oct 2026) AI-compliant** interactive 3D balcony sun-path explorer, photo-locked **Wan 2.2 First-Last-Frame (`FLF2V`)** `16:9` tour synthesizer, **`9:16` Vertical Realtor Reel exporter**, and **$79 CAD Watermarked Pay-to-Unlock Studio** built for **Mississauga (Square One / Port Credit)**, **Downtown Toronto**, and the GTA—with a switchable **Dubai Opera District** showcase included.
+
+---
+
+## 1. Run Locally on Your Machine
+
+### Prerequisites
+- **Node.js 20+** (or Node.js 22 LTS) and `npm`
+- *(Optional, only if re-generating MP4 walkthroughs/Reels locally)* **Python 3.10+** (`pip install pillow numpy requests`) and **`ffmpeg`**
+
+### Setup & Launch
+```bash
+git clone https://github.com/AmrAbdelwahed/PropView-GTA.git
+cd PropView-GTA
+npm install
+npm run dev
+```
+
+Open your browser to:
+- **Branded Realtor & Studio Mode (Default GTA):** `http://localhost:5173/`
+- **PropTx MLS® Article 6 Unbranded Virtual Tour Mode:** `http://localhost:5173/?mls=unbranded` *(strips 100% of agent, brokerage, and vendor branding)*
+- **Dubai Opera District Showcase:** `http://localhost:5173/?region=dubai` *(or switch inside the top-left Region Switcher)*
+
+### Preview Production Build Locally
+```bash
+npm run build
+npm run preview
+```
+
+---
+
+## 2. Deploy Privately on Vercel (Recommended)
+
+Vercel is the **fastest and easiest way to deploy privately for free** because Vercel's Hobby tier lets you import a **private GitHub repository** and lock the deployed URL behind **Vercel Authentication (Deployment Protection)** so only you (or invited team members) can open it.
+
+### Step-by-Step (Vercel Dashboard)
+1. Go to [vercel.com/new](https://vercel.com/new) and sign in with GitHub.
+2. Select your private **`AmrAbdelwahed/PropView-GTA`** repository and click **Import**.
+3. Vercel automatically detects `vercel.json` and Vite:
+   - **Framework Preset:** `Vite`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+4. *(Optional)* Add environment variables from `.env.example` (`VITE_GOOGLE_MAPS_3D_TILES_KEY`, `VITE_STRIPE_PAYMENT_LINK`) under **Environment Variables**.
+5. Click **Deploy** (builds in ~20 seconds).
+
+### Make Your Vercel URL Private (Deployment Protection)
+1. In your Vercel project, go to **Settings → Deployment Protection**.
+2. Enable **Vercel Authentication** on **All Deployments** (or Standard Protection for Preview + Production).
+   - Now anyone visiting your `*.vercel.app` URL must sign in to an authorized Vercel account—or you can generate a temporary **Shareable Link** for a realtor/investor demo without making the site public.
+   - *(On Vercel Pro, you can also enable simple **Password Protection**.)*
+
+### Optional: Deploy via Vercel CLI
+```bash
+npm i -g vercel
+vercel login
+vercel --prod
+```
+
+---
+
+## 3. Deploy on GitHub Pages
+
+This repository includes a ready-to-use GitHub Actions workflow at `.github/workflows/deploy-pages.yml` that automatically sets `VITE_BASE_PATH=/PropView-GTA/` so all 3D assets, JSON manifests, floor plans, and MP4 walkthroughs resolve cleanly under the repository subpath.
+
+### Step-by-Step
+1. Push to `main` (already configured).
+2. On GitHub, open **Settings → Pages** in `AmrAbdelwahed/PropView-GTA`.
+3. Under **Build and deployment → Source**, select **GitHub Actions**.
+4. Go to the **Actions** tab and run **Deploy PropView GTA to GitHub Pages** (or push any commit to `main`).
+5. Your live URL will appear at:
+   `https://amrabdelwahed.github.io/PropView-GTA/`
+
+> **Important Note on GitHub Pages Privacy:**
+> - **GitHub Free** only supports GitHub Pages on **public** repositories.
+> - **GitHub Pro / Team** allows publishing GitHub Pages from a **private** repository, **however the published site URL is still publicly reachable** unless you are on **GitHub Enterprise Cloud** (which adds *Pages Access Control* for private sites).
+> - If you want a **truly private URL without Enterprise**, use **Vercel + Deployment Protection** (Section 2 above).
+
+---
+
+## 4. Generating New `16:9` Tours & `9:16` Social Reels (`Wan 2.2 FLF2V`)
+
+All demo videos are already pre-rendered in `public/media/walkthroughs/`. When you want to generate new tours from your own GTA listing photos:
+
+### A. `16:9` Photo-Locked Walkthrough (`scripts/generate_walkthrough_wan22.py`)
+```bash
+# Offline zero-cost 1080p perspective dolly (no API key needed):
+python3 scripts/generate_walkthrough_wan22.py \
+  --provider local-dolly \
+  --keyframes public/media/photos/gta-sq1-entry.jpg public/media/photos/gta-sq1-mid.jpg public/media/photos/gta-sq1-window.jpg \
+  --output public/media/walkthroughs/gta-sq1-walkthrough.mp4
+
+# Live Serverless Wan2.2-I2V-A14B (FLF2V) via fal.ai (or --provider dashscope / comfyui):
+FAL_KEY="your_fal_key" python3 scripts/generate_walkthrough_wan22.py \
+  --provider fal \
+  --keyframes public/media/photos/gta-sq1-entry.jpg public/media/photos/gta-sq1-mid.jpg public/media/photos/gta-sq1-window.jpg \
+  --output public/media/walkthroughs/gta-sq1-walkthrough.mp4
+```
+
+### B. `9:16` Vertical Instagram/TikTok Reel (`scripts/export_social_reel.py`)
+```bash
+python3 scripts/export_social_reel.py \
+  --input public/media/walkthroughs/gta-sq1-walkthrough.mp4 \
+  --output public/media/walkthroughs/gta-sq1-reel-9x16.mp4 \
+  --badge 'SQUARE ONE · MISSISSAUGA (L5B)' \
+  --headline 'Suite 3804 · 2BR + Den Wrap Balcony' \
+  --subline '$629,900 ($2,750/mo) · 945+185 Sq Ft · Steps to Hurontario LRT' \
+  --agent 'Maya Patel, Sales Rep · Royal Heritage Realty, Brokerage'
+```
+
+---
+
+## 5. Architecture & Go-To-Market Docs Included
+
+- [`docs/GTA_PRODUCTION_AND_GTM_PLAN.md`](./docs/GTA_PRODUCTION_AND_GTM_PLAN.md) — Mississauga/Toronto condo market analysis, Ontario PropTx Article 6 & RECO Oct 2026 compliance blueprint, unit economics (~95% gross margin), pricing tiers, and outbound GTA realtor/photo-studio sales playbook.
+- [`docs/FEASIBILITY_AND_ARCHITECTURE.md`](./docs/FEASIBILITY_AND_ARCHITECTURE.md) — Gemini 4 Carbon vs. GPT-6.3 Astra comparison and Higgsfield HappyWan vs. open-weights Wan 2.2 `FLF2V` technical deep dive.

@@ -1,0 +1,286 @@
+{
+  "regionId": "gta",
+  "project": {
+    "title": "PropView GTA — Mississauga & Toronto",
+    "subtitle": "PropTx-Compliant 3D Balcony Sun-View & Wan 2.2 AI Walkthrough Platform",
+    "coordinates": "43.5934° N · 79.6425° W · SQUARE ONE → TORONTO HARBOUR",
+    "sourcePhoto": "/media/photos/gta-window-source.jpg",
+    "modelAttribution": "Gemini 4 Carbon + Wan 2.2 FLF2V + PropTx/RECO Compliance Engine",
+    "brokerage": {
+      "agentName": "Maya Patel, Sales Representative",
+      "brokerageName": "Royal Heritage Realty, Brokerage (Independently Owned & Operated)",
+      "phone": "(905) 555-0194",
+      "office": "Mississauga City Centre & Toronto King West",
+      "bookingProvider": "BrokerBay Instant Showing"
+    }
+  },
+  "spatialEstimates": [
+    {
+      "feature": "Absolute World ('Marilyn Monroe') Twisting Twin Towers",
+      "method": "209° continuous helical floor-plate rotation across 56 & 50 tiers",
+      "estimate": "3.05 m Ontario residential slab-to-slab pitch; continuous elliptical wrap-around glass balconies."
+    },
+    {
+      "feature": "Hurontario St & Hazel McCallion LRT Transit Corridor",
+      "method": "Perspective alignment along Hurontario median & Burnhamthorpe crossing",
+      "estimate": "Dedicated center-median light-rail guideway, glass transit canopy, and 2-min walk radius to Square One."
+    },
+    {
+      "feature": "43.6° N GTA Seasonal Solar Ephemeris (Summer vs. Winter)",
+      "method": "True Toronto/Mississauga latitude solar elevation calculation",
+      "estimate": "June Solstice peaks at 70° elevation (21:02 EDT sunset); December Solstice peaks at 23° (16:43 EST sunset)."
+    },
+    {
+      "feature": "Lake Ontario & Downtown Toronto CN Tower View Corridor",
+      "method": "East-southeast sightline bearing (~82° ENE, 21 km across Humber Bay)",
+      "estimate": "Unobstructed upper-floor view corridor clears mid-rise Etobicoke canopy toward CN Tower (553 m) & shoreline."
+    }
+  ],
+  "wan22Pipeline": {
+    "model": "Wan-AI/Wan2.2-I2V-A14B (FLF2V) + GTA 9:16 Vertical Reel Exporter",
+    "license": "Apache 2.0 Open-Weights · RECO Oct 2026 & PropTx Article 6 Compliant",
+    "resolution": "Dual Output: 1920×1080 (16:9 MLS & Web Tour) + 1080×1920 (9:16 IG/TikTok Reel)",
+    "prompt": "Create a realistic walkthrough of this space using the references. Move slowly forward at eye level in one smooth shot. Keep the layout, furniture and lighting exactly as shown. Don't add, remove or move anything.",
+    "cliCommand": "FAL_KEY=$FAL_KEY python3 scripts/generate_walkthrough_wan22.py --provider fal --keyframes public/media/photos/gta-sq1-entry.jpg public/media/photos/gta-sq1-mid.jpg public/media/photos/gta-sq1-window.jpg --output public/media/walkthroughs/gta-sq1-walkthrough.mp4 && python3 scripts/export_social_reel.py --input public/media/walkthroughs/gta-sq1-walkthrough.mp4 --output public/media/walkthroughs/gta-sq1-reel-9x16.mp4 --headline 'Suite 3804 · 2BR + Den Wrap Balcony' --subline '$629,900 · Square One Mississauga'"
+  },
+  "buildings": [
+    {
+      "id": "absolute-world-south",
+      "name": "Absolute World — Square One South Tower",
+      "shortName": "Absolute World (Square One)",
+      "district": "Mississauga City Centre · L5B 4M4",
+      "transitBadge": "2 min to Hazel McCallion LRT · 6 min to Cooksville GO",
+      "floors": 56,
+      "heightMeters": 179,
+      "startingRent": "$629,900 · $2,750/mo",
+      "startingRentUsd": "MLS® W9418204",
+      "availableCount": 2,
+      "cameraFocus": {
+        "position": [30, 58, 72],
+        "target": [-14, 38, -6]
+      },
+      "units": [
+        {
+          "id": "sq1-3804",
+          "mlsNumber": "MLS® W9418204 · 52 DOM Rescue",
+          "code": "Suite 3804",
+          "title": "2-Bedroom + Den Wrap-Around Balcony",
+          "beds": "2+Den",
+          "baths": 2,
+          "area": "945 sq ft + 185 sq ft Wrap Balcony",
+          "floor": 38,
+          "rentAed": "$629,900 CAD",
+          "rentUsd": "or $2,750 / mo Lease · Maint $718/mo",
+          "exposure": "SE Lake Ontario & Twisting Skyline View",
+          "walkthroughVideo": "/media/walkthroughs/gta-sq1-walkthrough.mp4",
+          "reelVideo": "/media/walkthroughs/gta-sq1-reel-9x16.mp4",
+          "floorPlan": "/media/floorplans/gta-sq1-plan.jpg",
+          "recoDisclosure": "AI-synthesized camera motion anchored strictly to actual listing photography (Keyframes 1–3). Zero structural alterations.",
+          "walkthroughPath": [
+            { "label": "KF 1 · Kitchen & Island", "time": 0.0, "x": 52, "y": 66 },
+            { "label": "KF 2 · Living Salon", "time": 4.0, "x": 50, "y": 43 },
+            { "label": "KF 3 · Wrap Balcony", "time": 7.6, "x": 50, "y": 24 }
+          ],
+          "photos": [
+            {
+              "src": "/media/photos/gta-sq1-entry.jpg",
+              "caption": "Original Listing Photo 1 — White-oak salon & quartz island looking toward Absolute World"
+            },
+            {
+              "src": "/media/photos/gta-sq1-mid.jpg",
+              "caption": "Original Listing Photo 2 — Mid-room eye-level view toward sliding glass terrace"
+            },
+            {
+              "src": "/media/photos/gta-sq1-window.jpg",
+              "caption": "Original Listing Photo 3 — Wrap-around balcony view over Mississauga & Lake Ontario"
+            }
+          ]
+        },
+        {
+          "id": "sq1-2409",
+          "mlsNumber": "MLS® W9421190 · Lease",
+          "code": "Suite 2409",
+          "title": "2-Bedroom Executive Corner Lease",
+          "beds": "2",
+          "baths": 2,
+          "area": "890 sq ft + 160 sq ft Balcony",
+          "floor": 24,
+          "rentAed": "$2,650 / mo CAD",
+          "rentUsd": "Includes 1 Underground Parking + Locker",
+          "exposure": "South-West Burnhamthorpe & Square One View",
+          "walkthroughVideo": "/media/walkthroughs/gta-sq1-walkthrough.mp4",
+          "reelVideo": "/media/walkthroughs/gta-sq1-reel-9x16.mp4",
+          "floorPlan": "/media/floorplans/gta-sq1-plan.jpg",
+          "recoDisclosure": "AI-synthesized camera motion anchored strictly to actual listing photography. Zero structural alterations.",
+          "walkthroughPath": [
+            { "label": "KF 1 · Entry & Kitchen", "time": 0.0, "x": 52, "y": 66 },
+            { "label": "KF 2 · Living Room", "time": 4.0, "x": 50, "y": 43 },
+            { "label": "KF 3 · Glass Balcony", "time": 7.6, "x": 50, "y": 24 }
+          ],
+          "photos": [
+            {
+              "src": "/media/photos/gta-sq1-entry.jpg",
+              "caption": "Original Listing Photo 1 — Open-concept living room & waterfall island"
+            },
+            {
+              "src": "/media/photos/gta-sq1-window.jpg",
+              "caption": "Original Listing Photo 2 — Full-width wrap balcony overlooking Square One"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "m-city-hurontario",
+      "name": "M City Flagship — Burnhamthorpe & Hurontario",
+      "shortName": "M City Mississauga",
+      "district": "Mississauga Downtown Core · L5B 3C2",
+      "transitBadge": "Direct Hurontario LRT · 4 min to Hwy 403",
+      "floors": 60,
+      "heightMeters": 198,
+      "startingRent": "$589,000 · $2,550/mo",
+      "startingRentUsd": "MLS® W9405812",
+      "availableCount": 1,
+      "cameraFocus": {
+        "position": [14, 66, 68],
+        "target": [-38, 42, -8]
+      },
+      "units": [
+        {
+          "id": "mcity-4402",
+          "mlsNumber": "MLS® W9405812 · 64 DOM Rescue",
+          "code": "Suite 4402",
+          "title": "2-Bedroom + Den Undulating Terrace Suite",
+          "beds": "2+Den",
+          "baths": 2,
+          "area": "965 sq ft + 210 sq ft Terrace",
+          "floor": 44,
+          "rentAed": "$589,000 CAD",
+          "rentUsd": "or $2,550 / mo · Seller Motivated",
+          "exposure": "East Lake Ontario & Toronto Skyline Horizon",
+          "walkthroughVideo": "/media/walkthroughs/gta-sq1-walkthrough.mp4",
+          "reelVideo": "/media/walkthroughs/gta-sq1-reel-9x16.mp4",
+          "floorPlan": "/media/floorplans/gta-sq1-plan.jpg",
+          "recoDisclosure": "AI-synthesized camera motion anchored strictly to actual listing photography. Zero structural alterations.",
+          "walkthroughPath": [
+            { "label": "KF 1 · Kitchen & Island", "time": 0.0, "x": 52, "y": 66 },
+            { "label": "KF 2 · Living Salon", "time": 4.0, "x": 50, "y": 43 },
+            { "label": "KF 3 · Wrap Terrace", "time": 7.6, "x": 50, "y": 24 }
+          ],
+          "photos": [
+            {
+              "src": "/media/photos/gta-sq1-entry.jpg",
+              "caption": "Original Listing Photo 1 — Bright east-facing living & kitchen"
+            },
+            {
+              "src": "/media/photos/gta-sq1-mid.jpg",
+              "caption": "Original Listing Photo 2 — Sunlit hardwood salon"
+            },
+            {
+              "src": "/media/photos/gta-sq1-window.jpg",
+              "caption": "Original Listing Photo 3 — Panoramic Mississauga & Lake Ontario view"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "toronto-harbour-plaza",
+      "name": "Harbour Plaza Residences — Downtown Toronto",
+      "shortName": "Harbour Plaza (Toronto)",
+      "district": "Toronto Waterfront & PATH · M5J 2Z2",
+      "transitBadge": "Direct Indoor PATH to Union GO & UP Express",
+      "floors": 66,
+      "heightMeters": 233,
+      "startingRent": "$899,000 · $3,850/mo",
+      "startingRentUsd": "MLS® C9430118",
+      "availableCount": 1,
+      "cameraFocus": {
+        "position": [76, 68, 54],
+        "target": [48, 42, -52]
+      },
+      "units": [
+        {
+          "id": "tor-4602",
+          "mlsNumber": "MLS® C9430118 · Featured Corner",
+          "code": "Corner Suite 4602",
+          "title": "2-Bedroom CN Tower & Harbourfront Corner",
+          "beds": "2",
+          "baths": 2,
+          "area": "1,120 sq ft + 108 sq ft Balcony",
+          "floor": 46,
+          "rentAed": "$899,000 CAD",
+          "rentUsd": "or $3,850 / mo · Direct PATH Access",
+          "exposure": "NW CN Tower & SW Toronto Islands Harbour View",
+          "walkthroughVideo": "/media/walkthroughs/gta-tor-walkthrough.mp4",
+          "reelVideo": "/media/walkthroughs/gta-tor-reel-9x16.mp4",
+          "floorPlan": "/media/floorplans/gta-tor-plan.jpg",
+          "recoDisclosure": "AI-synthesized camera motion anchored strictly to actual listing photography (Keyframes 1–2). Zero structural alterations.",
+          "walkthroughPath": [
+            { "label": "KF 1 · Corner Salon", "time": 0.0, "x": 66, "y": 44 },
+            { "label": "KF 2 · CN Tower Glass", "time": 4.8, "x": 82, "y": 33 }
+          ],
+          "photos": [
+            {
+              "src": "/media/photos/gta-tor-living.jpg",
+              "caption": "Original Listing Photo 1 — Corner living salon framing CN Tower & Toronto Harbour"
+            },
+            {
+              "src": "/media/photos/gta-tor-window.jpg",
+              "caption": "Original Listing Photo 2 — Floor-to-ceiling corner glass & architectural pillar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "port-credit-waterfront",
+      "name": "Brightwater Port Credit — Waterfront Suites",
+      "shortName": "Port Credit Waterfront",
+      "district": "Port Credit Mississauga · L5H 4H2",
+      "transitBadge": "4 min to Port Credit GO & Hurontario LRT Terminus",
+      "floors": 29,
+      "heightMeters": 98,
+      "startingRent": "$749,000 · $3,200/mo",
+      "startingRentUsd": "MLS® W9429085",
+      "availableCount": 1,
+      "cameraFocus": {
+        "position": [88, 48, 66],
+        "target": [68, 28, -28]
+      },
+      "units": [
+        {
+          "id": "pc-1904",
+          "mlsNumber": "MLS® W9429085 · Executive STR / Lease",
+          "code": "Lakeview 1904",
+          "title": "2-Bedroom Marina & Lake Ontario Corner",
+          "beds": "2",
+          "baths": 2,
+          "area": "1,085 sq ft + Balcony",
+          "floor": 19,
+          "rentAed": "$749,000 CAD",
+          "rentUsd": "or $3,200 / mo Executive Mid-Term Rental",
+          "exposure": "Full South Lake Ontario & Toronto Skyline",
+          "walkthroughVideo": "/media/walkthroughs/gta-tor-walkthrough.mp4",
+          "reelVideo": "/media/walkthroughs/gta-tor-reel-9x16.mp4",
+          "floorPlan": "/media/floorplans/gta-tor-plan.jpg",
+          "recoDisclosure": "AI-synthesized camera motion anchored strictly to actual listing photography. Zero structural alterations.",
+          "walkthroughPath": [
+            { "label": "KF 1 · Waterfront Salon", "time": 0.0, "x": 66, "y": 44 },
+            { "label": "KF 2 · Lake Glass", "time": 4.8, "x": 82, "y": 33 }
+          ],
+          "photos": [
+            {
+              "src": "/media/photos/gta-tor-living.jpg",
+              "caption": "Original Listing Photo 1 — Lake Ontario & Toronto skyline corner exposure"
+            },
+            {
+              "src": "/media/photos/gta-tor-window.jpg",
+              "caption": "Original Listing Photo 2 — Blue-hour shoreline panorama"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

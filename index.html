@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PropView GTA — Mississauga &amp; Toronto 3D Sun-View &amp; Wan 2.2 MLS Walkthroughs</title>
+    <meta
+      name="description"
+      content="Ontario PropTx & RECO-compliant 3D balcony sun-path explorer and Wan 2.2 FLF2V apartment walkthrough & 9:16 Reel studio for Mississauga Square One, Port Credit, and Downtown Toronto real estate."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="app-shell">
+      <!-- Interactive Unbranded Preview Return Banner (Only shown when toggled manually, NEVER on ?mls=unbranded) -->
+      <div id="unbranded-preview-banner" class="unbranded-banner" hidden>
+        <span>PropTx MLS® Article 6 Unbranded Tour Preview (Zero agent, brokerage, or vendor branding)</span>
+        <button type="button" id="btn-exit-unbranded" class="chip-btn is-active">
+          Exit to Branded Agent Mode
+        </button>
+      </div>
+
+      <!-- Full-bleed Three.js 3D Canvas Container -->
+      <div id="scene-canvas" aria-label="Interactive 3D view of Mississauga Square One and Toronto skyline"></div>
+
+      <!-- Floating Cursor Hover Tooltip for 3D Buildings -->
+      <div id="building-hover-card" class="hover-card" hidden aria-live="polite">
+        <span class="hover-district" id="hover-district"></span>
+        <strong class="hover-title" id="hover-title"></strong>
+        <div class="hover-meta">
+          <span id="hover-floors"></span>
+          <span class="dot-sep">·</span>
+          <span id="hover-rent"></span>
+        </div>
+        <span class="hover-cta">Click tower to inspect MLS tour, 9:16 Reel &amp; floor plan →</span>
+      </div>
+
+      <!-- Top-Left Editorial HUD Stack -->
+      <div class="hud-left-stack">
+        <!-- Region Switcher (Branded Only) -->
+        <div class="region-switcher branded-only" role="group" aria-label="Select market showcase">
+          <button type="button" id="region-gta" class="region-pill is-active" data-region="gta">
+            GTA · Mississauga &amp; Toronto
+          </button>
+          <button type="button" id="region-dubai" class="region-pill" data-region="dubai">
+            Dubai Opera Showcase
+          </button>
+        </div>
+
+        <header class="brand-block">
+          <span class="eyebrow" id="project-coords">43.5934° N · 79.6425° W · SQUARE ONE → TORONTO HARBOUR</span>
+          <h1 id="project-title">PropView GTA — Mississauga &amp; Toronto</h1>
+          <p class="brand-subtitle" id="project-subtitle">
+            Click any condo tower to inspect 43.6° N balcony sun-views, iGUIDE floor plans, 16:9 MLS tours &amp; 9:16 Reels
+          </p>
+        </header>
+
+        <nav class="hud-actions" aria-label="Studio and compliance tools">
+          <button type="button" id="btn-open-studio" class="hud-btn hud-btn-gold branded-only">
+            <span>+ New Listing Tour ($79)</span>
+          </button>
+          <button type="button" id="btn-toggle-unbranded" class="hud-btn branded-only">
+            <span>Preview PropTx Unbranded</span>
+          </button>
+          <button type="button" id="btn-source-compare" class="hud-btn">
+            <span>Window Photo &amp; 3D Specs</span>
+          </button>
+          <button type="button" id="btn-wan-pipeline" class="hud-btn branded-only">
+            <span>Wan 2.2 Pipeline</span>
+          </button>
+        </nav>
+
+        <!-- Quick Residence Tower Selector Rail -->
+        <nav id="tower-quick-nav" class="tower-rail" aria-label="Select a residence tower"></nav>
+      </div>
+
+      <!-- Bottom-Left Solar Ephemeris, Season & Camera Scrubber HUD -->
+      <section class="hud-bottombar" aria-label="Lighting, season, and camera controls">
+        <div class="control-group lighting-group">
+          <div class="control-header">
+            <span class="control-label">43.6° N BALCONY SUNLIGHT</span>
+            <span class="solar-clock" id="solar-clock-readout">20:52 EDT · Jun Summer Golden Hour</span>
+          </div>
+          <div class="lighting-controls-row">
+            <div id="season-chips" class="preset-chips" role="group" aria-label="GTA Seasonal Sun Angle">
+              <button type="button" id="season-summer" class="chip-btn is-active" data-season="summer">
+                Jun Summer
+              </button>
+              <button type="button" id="season-winter" class="chip-btn" data-season="winter">
+                Dec Winter
+              </button>
+            </div>
+            <div class="preset-chips" role="group" aria-label="Lighting presets">
+              <button type="button" id="preset-day" class="chip-btn" data-time="0.92">Day</button>
+              <button type="button" id="preset-golden" class="chip-btn is-active" data-time="0.44">
+                Golden
+              </button>
+              <button type="button" id="preset-night" class="chip-btn" data-time="0.06">Night</button>
+            </div>
+            <input
+              type="range"
+              id="time-slider"
+              min="0"
+              max="100"
+              value="44"
+              aria-label="Adjust time of day from night to daylight"
+            />
+          </div>
+        </div>
+
+        <div class="control-divider"></div>
+
+        <div class="control-group camera-group">
+          <div class="control-header">
+            <span class="control-label">VANTAGE</span>
+          </div>
+          <div class="preset-chips" role="group" aria-label="Camera presets">
+            <button type="button" id="cam-window" class="chip-btn is-active" data-cam="window">
+              Suite View
+            </button>
+            <button type="button" id="cam-boulevard" class="chip-btn" data-cam="boulevard">
+              Street / LRT
+            </button>
+            <button type="button" id="cam-aerial" class="chip-btn" data-cam="aerial">Aerial</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide-Over Residence, MLS Tour & 9:16 Social Reel Drawer -->
+      <aside id="property-drawer" class="property-drawer" aria-hidden="true" aria-label="Residence details">
+        <div class="drawer-header">
+          <div>
+            <span class="eyebrow" id="drawer-district"></span>
+            <h2 id="drawer-building-name"></h2>
+            <p class="drawer-building-meta" id="drawer-building-meta"></p>
+          </div>
+          <button type="button" id="btn-close-drawer" class="icon-close-btn" aria-label="Return to 3D view">
+            ✕
+          </button>
+        </div>
+
+        <!-- Unit Switcher -->
+        <div id="unit-switcher" class="unit-switcher" role="tablist" aria-label="Available suites"></div>
+
+        <!-- Watermarked Preview Unlock Banner (Shown on Newly Created Studio Previews) -->
+        <div id="watermark-unlock-banner" class="unlock-banner branded-only" hidden>
+          <div>
+            <strong>Watermarked Agent Preview Ready</strong>
+            <span>Unlock unwatermarked 1080p 9:16 Reel download + PropTx Unbranded MLS link.</span>
+          </div>
+          <button type="button" id="btn-open-checkout" class="unlock-cta-btn">
+            Unlock — $79 CAD
+          </button>
+        </div>
+
+        <!-- Selected Unit Summary Strip -->
+        <div class="unit-summary-card">
+          <div class="unit-summary-main">
+            <span class="unit-code" id="unit-code"></span>
+            <h3 id="unit-title"></h3>
+            <p class="unit-specs" id="unit-specs"></p>
+          </div>
+          <div class="unit-price-block">
+            <strong class="price-aed" id="unit-price-aed"></strong>
+            <span class="price-usd" id="unit-price-usd"></span>
+          </div>
+        </div>
+
+        <!-- Ontario RECO (Oct 2026) & PropTx Rule 5.01(a) AI Disclosure Strip -->
+        <div class="reco-bar" id="reco-disclosure-bar">
+          <span class="reco-tag">RECO AI DISCLOSURE</span>
+          <span id="reco-disclosure-text">
+            AI-synthesized motion anchored strictly to actual listing photography. Zero structural edits.
+          </span>
+        </div>
+
+        <!-- Media Inspection View Mode Tabs -->
+        <div class="media-tabs" role="tablist" aria-label="Inspect walkthrough, 9:16 Reel, floor plan, and photos">
+          <button type="button" id="tab-compare" class="media-tab is-active" data-view="compare">
+            Compare All
+          </button>
+          <button type="button" id="tab-walkthrough" class="media-tab" data-view="walkthrough">
+            16:9 Tour
+          </button>
+          <button type="button" id="tab-reel" class="media-tab branded-only" data-view="reel">
+            9:16 Reel
+          </button>
+          <button type="button" id="tab-floorplan" class="media-tab" data-view="floorplan">
+            Floor Plan
+          </button>
+          <button type="button" id="tab-photos" class="media-tab" data-view="photos">
+            Stills
+          </button>
+        </div>
+
+        <!-- Dynamic Drawer Content Area -->
+        <div class="drawer-body">
+          <!-- 16:9 Walkthrough Video Panel -->
+          <section id="panel-walkthrough" class="media-panel">
+            <div class="video-frame">
+              <video
+                id="walkthrough-video"
+                controls
+                autoplay
+                loop
+                muted
+                playsinline
+                preload="metadata"
+              ></video>
+              <span class="video-badge">16:9 · 1080p Photo-Locked Walkthrough</span>
+              <div id="video-watermark-overlay" class="video-watermark" hidden>
+                PREVIEW · WATERMARKED FOR LISTING AGENT · UNLOCK $79 CAD
+              </div>
+            </div>
+            <div id="keyframe-jump-bar" class="keyframe-bar" aria-label="Jump to walkthrough keyframe"></div>
+          </section>
+
+          <!-- 9:16 Vertical Realtor Reel Panel (Branded Only) -->
+          <section id="panel-reel" class="media-panel branded-only" hidden>
+            <div class="section-heading-row">
+              <h4>9:16 Instagram Reel / TikTok / YouTube Short (1080×1920)</h4>
+              <a
+                id="btn-download-reel"
+                class="chip-btn is-active"
+                href="/media/walkthroughs/gta-sq1-reel-9x16.mp4"
+                download="gta-listing-reel-9x16.mp4"
+              >
+                Download 9:16 MP4 ↓
+              </a>
+            </div>
+            <div class="reel-stage-wrap">
+              <div class="reel-frame">
+                <video
+                  id="reel-video"
+                  controls
+                  loop
+                  muted
+                  playsinline
+                  preload="metadata"
+                ></video>
+                <div id="reel-watermark-overlay" class="video-watermark" hidden>
+                  PREVIEW · UNLOCK $79 CAD
+                </div>
+              </div>
+              <div class="reel-export-notes">
+                <strong>Ready for GTA Realtor Social &amp; MLS Distribution</strong>
+                <p>
+                  Includes vertical 9:16 smart-pan framing, neighbourhood badge, pricing hook, brokerage attribution,
+                  and Ontario RECO AI motion disclosure line.
+                </p>
+                <button type="button" id="btn-copy-unbranded-url" class="hud-btn">
+                  Copy PropTx Unbranded MLS Link
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Floor Plan with Interactive Camera Path Overlay -->
+          <section id="panel-floorplan" class="media-panel">
+            <div class="section-heading-row">
+              <h4>2D Architectural Floor Plan &amp; Camera Dolly Path</h4>
+              <button type="button" id="btn-enlarge-plan" class="text-link-btn">Enlarge plan</button>
+            </div>
+            <div class="floorplan-stage" id="floorplan-stage">
+              <img id="floorplan-img" alt="Residence architectural floor plan" />
+              <div id="floorplan-pins" class="floorplan-pins"></div>
+            </div>
+          </section>
+
+          <!-- Original Unaltered Reference Listing Photos Panel (Required by RECO/DDF) -->
+          <section id="panel-photos" class="media-panel">
+            <div class="section-heading-row">
+              <h4>Original Unaltered Listing Photographs (DDF® / RECO Reference)</h4>
+              <span class="subtle-note">Tap to enlarge</span>
+            </div>
+            <div id="unit-photo-grid" class="photo-grid"></div>
+          </section>
+
+          <!-- Ontario TRESA / RECO Brokerage Attribution & BrokerBay Showing CTA (Branded Only) -->
+          <section id="agent-brokerage-card" class="brokerage-card branded-only">
+            <div class="brokerage-info">
+              <strong id="agent-name-text">Maya Patel, Sales Representative</strong>
+              <span id="brokerage-name-text">Royal Heritage Realty, Brokerage</span>
+              <span class="brokerage-sub" id="brokerage-office-text">Mississauga City Centre &amp; Toronto King West</span>
+            </div>
+            <div class="brokerage-actions">
+              <button type="button" id="btn-copy-mls-quick" class="chip-btn" title="Copy PropTx Article 6 Unbranded URL">
+                Copy MLS® Link
+              </button>
+              <button type="button" id="btn-book-showing" class="unlock-cta-btn">
+                Book Showing
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <div class="drawer-footer">
+          <button type="button" id="btn-return-3d" class="return-3d-btn">
+            ← Return to Full 3D Skyline View
+          </button>
+        </div>
+      </aside>
+
+      <!-- Modal 1: Self-Serve GTA Listing Tour & Watermarked Preview Studio -->
+      <dialog id="studio-dialog" class="editorial-modal" aria-labelledby="studio-modal-title">
+        <div class="modal-inner">
+          <div class="modal-header">
+            <div>
+              <span class="eyebrow">GTA OUTBOUND &amp; SELF-SERVE INGESTION STUDIO</span>
+              <h2 id="studio-modal-title">Generate Watermarked GTA Listing Tour &amp; 9:16 Reel</h2>
+            </div>
+            <button type="button" class="icon-close-btn" data-close-modal="studio-dialog" aria-label="Close">
+              ✕
+            </button>
+          </div>
+
+          <form id="studio-form" class="studio-form">
+            <div class="studio-toolbar">
+              <span>Testing an outbound realtor pitch? Pre-fill a 58-DOM Square One condo listing:</span>
+              <button type="button" id="btn-fill-sq1-sample" class="chip-btn is-active">
+                Load Stale Square One MLS® Sample
+              </button>
+            </div>
+
+            <div class="form-grid">
+              <label class="form-field">
+                <span>MLS® Number / Campaign Tag</span>
+                <input type="text" id="studio-mls" value="MLS® W9488310 · 58 DOM Rescue" required />
+              </label>
+              <label class="form-field">
+                <span>Property Address &amp; Suite</span>
+                <input
+                  type="text"
+                  id="studio-title"
+                  value="3880 Duke of York Blvd #3208 — 2BR + Den"
+                  required
+                />
+              </label>
+              <label class="form-field">
+                <span>GTA 3D View Corridor</span>
+                <select id="studio-corridor">
+                  <option value="square-one">Square One / Hurontario, Mississauga (L5B)</option>
+                  <option value="port-credit">Port Credit Waterfront, Mississauga (L5H)</option>
+                  <option value="toronto-harbourfront">Harbourfront / Union, Downtown Toronto (M5J)</option>
+                  <option value="king-west">King West / CityPlace, Toronto (M5V)</option>
+                </select>
+              </label>
+              <div class="form-row-2">
+                <label class="form-field">
+                  <span>Floor Level</span>
+                  <input type="number" id="studio-floor" min="1" max="85" value="32" required />
+                </label>
+                <label class="form-field">
+                  <span>Balcony Exposure</span>
+                  <select id="studio-exposure">
+                    <option value="SE">SE (Lake &amp; Morning Sun)</option>
+                    <option value="SW">SW (Afternoon &amp; Sunset)</option>
+                    <option value="NW">NW (Evening Glow)</option>
+                    <option value="NE">NE (Skyline View)</option>
+                  </select>
+                </label>
+              </div>
+              <label class="form-field">
+                <span>Asking Sale or Lease Price (CAD)</span>
+                <input type="text" id="studio-price" value="$599,000 CAD (or $2,650/mo)" required />
+              </label>
+              <label class="form-field">
+                <span>Upload Listing Photos (Optional — uses Square One HDR set if empty)</span>
+                <input type="file" id="studio-photos-input" accept="image/*" multiple />
+              </label>
+            </div>
+
+            <div class="telemetry-box">
+              <span class="eyebrow">GOOGLE 3D TILES SUITE CAMERA &amp; ONTARIO RECO COMPLIANCE CHECK</span>
+              <code id="studio-3d-pose-readout"></code>
+              <p class="compliance-checks">
+                ✓ PropTx Rule 5.01(d): Zero persons · ✓ RECO Oct 2026: Permanent structure locked · ✓ Dual Branded +
+                Article 6 Unbranded URLs ready
+              </p>
+            </div>
+
+            <div class="studio-submit-row">
+              <span class="subtle-note">COGS Estimate: ~$0.42 CAD (Wan 2.2 Serverless GPU) · Retail Unlock: $79 CAD</span>
+              <button type="submit" id="btn-generate-preview" class="unlock-cta-btn">
+                Generate Watermarked Preview Tour →
+              </button>
+            </div>
+          </form>
+        </div>
+      </dialog>
+
+      <!-- Modal 2: $79 CAD Stripe Pay-to-Unlock Checkout Modal -->
+      <dialog id="checkout-dialog" class="editorial-modal" aria-labelledby="checkout-modal-title">
+        <div class="modal-inner">
+          <div class="modal-header">
+            <div>
+              <span class="eyebrow">INSTANT STRIPE PAY-TO-UNLOCK · ~95% GROSS MARGIN</span>
+              <h2 id="checkout-modal-title">Unlock Unwatermarked MLS® Tour &amp; 9:16 Social Reel</h2>
+            </div>
+            <button type="button" class="icon-close-btn" data-close-modal="checkout-dialog" aria-label="Close">
+              ✕
+            </button>
+          </div>
+
+          <div class="pricing-cards">
+            <div class="price-plan-card is-featured">
+              <span class="eyebrow">SINGLE LISTING RESCUE</span>
+              <strong class="plan-price">$79 CAD <span>/ one-time</span></strong>
+              <ul class="plan-perks">
+                <li>Removes watermark from 16:9 1080p Tour &amp; 9:16 Instagram/TikTok Reel</li>
+                <li>Activates PropTx Article 6 Unbranded MLS® Virtual Tour URL</li>
+                <li>Activates Branded Realtor Microsite + BrokerBay Showing CTA (6 mos)</li>
+                <li>Includes RECO Oct 2026 AI Disclosure &amp; Original Stills Comparison</li>
+              </ul>
+              <button type="button" id="btn-confirm-stripe-unlock" class="unlock-cta-btn full-width">
+                Complete $79 CAD Unlock (Simulate Paid Webhook)
+              </button>
+            </div>
+
+            <div class="price-plan-card">
+              <span class="eyebrow">GTA TOP PRODUCER / PHOTO STUDIO</span>
+              <strong class="plan-price">$199 CAD <span>/ month</span></strong>
+              <ul class="plan-perks">
+                <li>5 Active Mississauga / Toronto Listings per Month ($39/listing)</li>
+                <li>Custom Brokerage / Photography Studio White-Label Domain</li>
+                <li>Weekly Seller Engagement &amp; Floor-Plan Heatmap Reports</li>
+                <li>Priority Wan 2.2 1080p Serverless GPU Queue</li>
+              </ul>
+              <button
+                type="button"
+                class="hud-btn full-width"
+                onclick="document.getElementById('btn-confirm-stripe-unlock').click()"
+              >
+                Activate Pro Plan Trial →
+              </button>
+            </div>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Modal 3: BrokerBay / Private Showing Request Modal -->
+      <dialog id="booking-dialog" class="editorial-modal" aria-labelledby="booking-modal-title">
+        <div class="modal-inner">
+          <div class="modal-header">
+            <div>
+              <span class="eyebrow">BROKERBAY / DIRECT SHOWING LEAD CAPTURE</span>
+              <h2 id="booking-modal-title">Book a Private In-Person or Virtual Showing</h2>
+            </div>
+            <button type="button" class="icon-close-btn" data-close-modal="booking-dialog" aria-label="Close">
+              ✕
+            </button>
+          </div>
+          <form id="booking-form" class="studio-form">
+            <div class="form-grid">
+              <label class="form-field">
+                <span>Your Name</span>
+                <input type="text" placeholder="Alex Chen" required />
+              </label>
+              <label class="form-field">
+                <span>Email or Mobile (SMS Confirmation)</span>
+                <input type="text" placeholder="alex@example.ca · (416) 555-0148" required />
+              </label>
+              <label class="form-field">
+                <span>Preferred Date &amp; Window</span>
+                <input type="text" value="Tomorrow · 5:30 PM (Golden Hour View)" required />
+              </label>
+              <label class="form-field">
+                <span>Buyer / Tenant Representation</span>
+                <select>
+                  <option>Not currently under buyer representation</option>
+                  <option>Working with a TRREB Realtor (Co-op BrokerBay)</option>
+                </select>
+              </label>
+            </div>
+            <div class="studio-submit-row">
+              <span id="booking-confirm-msg" class="subtle-note">Instant notification routed to listing brokerage.</span>
+              <button type="submit" class="unlock-cta-btn">Confirm Showing Request →</button>
+            </div>
+          </form>
+        </div>
+      </dialog>
+
+      <!-- Modal 4: Source Window Photo & Spatial Estimates -->
+      <dialog id="estimates-dialog" class="editorial-modal" aria-labelledby="estimates-modal-title">
+        <div class="modal-inner">
+          <div class="modal-header">
+            <div>
+              <span class="eyebrow">3D SPATIAL RECONSTRUCTION &amp; SOLAR TELEMETRY</span>
+              <h2 id="estimates-modal-title">Source Window Reference &amp; 3D View Estimates</h2>
+            </div>
+            <button type="button" class="icon-close-btn" data-close-modal="estimates-dialog" aria-label="Close">
+              ✕
+            </button>
+          </div>
+          <div class="modal-grid">
+            <figure class="source-photo-figure">
+              <img
+                id="source-window-img"
+                src="./media/photos/gta-window-source.jpg"
+                alt="Source window reference view of Mississauga Square One Absolute World towers and Lake Ontario horizon"
+              />
+              <figcaption id="source-photo-caption">
+                High-floor Mississauga City Centre window reference showing twisting Absolute World towers, Hurontario
+                Hazel McCallion LRT median, Hwy 403, and Lake Ontario + CN Tower horizon.
+              </figcaption>
+            </figure>
+            <div class="estimates-list-wrap">
+              <h3>Measured Reference Anchors vs. Spatial Estimates</h3>
+              <div id="estimates-list" class="estimates-list"></div>
+            </div>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Modal 5: Wan 2.2 FLF2V & 9:16 Reel Pipeline Architecture -->
+      <dialog id="pipeline-dialog" class="editorial-modal" aria-labelledby="pipeline-modal-title">
+        <div class="modal-inner">
+          <div class="modal-header">
+            <div>
+              <span class="eyebrow">APACHE 2.0 OPEN-WEIGHTS · ~95% GROSS MARGIN</span>
+              <h2 id="pipeline-modal-title">Wan 2.2 FLF2V + GTA 9:16 Vertical Reel Pipeline</h2>
+            </div>
+            <button type="button" class="icon-close-btn" data-close-modal="pipeline-dialog" aria-label="Close">
+              ✕
+            </button>
+          </div>
+          <div class="pipeline-content">
+            <p class="pipeline-intro">
+              Combines <code>scripts/generate_walkthrough_wan22.py</code> (photo-locked First-Last-Frame 16:9 tour
+              synthesis) with <code>scripts/export_social_reel.py</code> (1080×1920 9:16 vertical Reel with Ontario
+              RECO Oct 2026 AI disclosure overlay) at ~$0.42 CAD serverless GPU cost per listing.
+            </p>
+            <div class="pipeline-cards">
+              <div class="pipeline-step-card">
+                <span class="step-num">01</span>
+                <strong>Floor-Plan Keyframe Lock</strong>
+                <p>Orders iGUIDE/HDR photos along physical sightlines so walls and windows never hallucinate.</p>
+              </div>
+              <div class="pipeline-step-card">
+                <span class="step-num">02</span>
+                <strong>Wan 2.2 FLF2V 1080p Tour</strong>
+                <p>Generates 81-frame segments via fal.ai, DashScope, or Modal/RunPod ComfyUI + Lanczos upscale.</p>
+              </div>
+              <div class="pipeline-step-card">
+                <span class="step-num">03</span>
+                <strong>9:16 Reel &amp; PropTx Dual URL</strong>
+                <p>Exports 1080×1920 vertical IG/TikTok MP4 + unbranded PropTx Article 6 MLS virtual tour link.</p>
+              </div>
+            </div>
+
+            <div class="code-box">
+              <div class="code-box-header">
+                <span>Live Production CLI Commands</span>
+                <button type="button" id="btn-copy-cli" class="chip-btn">Copy CLI Command</button>
+              </div>
+              <pre id="wan-cli-code"></pre>
+            </div>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Modal 6: Full-Resolution Image Lightbox -->
+      <dialog id="lightbox-dialog" class="lightbox-modal" aria-label="Enlarged image preview">
+        <div class="lightbox-inner">
+          <button
+            type="button"
+            class="icon-close-btn lightbox-close"
+            data-close-modal="lightbox-dialog"
+            aria-label="Close enlarged image"
+          >
+            ✕
+          </button>
+          <img id="lightbox-img" alt="Enlarged residence photograph" />
+          <p id="lightbox-caption"></p>
+        </div>
+      </dialog>
+
+      <!-- Subtle Toast Notification -->
+      <div id="app-toast" class="app-toast" hidden role="status" aria-live="polite"></div>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
