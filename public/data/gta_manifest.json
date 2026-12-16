@@ -2,16 +2,15 @@
   "regionId": "gta",
   "project": {
     "title": "PropView GTA — Mississauga & Toronto",
-    "subtitle": "PropTx-Compliant 3D Balcony Sun-View & Wan 2.2 AI Walkthrough Platform",
-    "coordinates": "43.5934° N · 79.6425° W · SQUARE ONE → TORONTO HARBOUR",
+    "subtitle": "PropTx-Compliant 3D Balcony Sun-View & AI Walkthrough Showcase",
+    "coordinates": "43.5939° N · 79.6352° W · SQUARE ONE → TORONTO HARBOUR",
     "sourcePhoto": "/media/photos/gta-window-source.jpg",
-    "modelAttribution": "Gemini 4 Carbon + Wan 2.2 FLF2V + PropTx/RECO Compliance Engine",
+    "modelAttribution": "3D Solar Corridor + Photo-Locked Walkthrough + PropTx/RECO Engine",
     "brokerage": {
-      "agentName": "Maya Patel, Sales Representative",
-      "brokerageName": "Royal Heritage Realty, Brokerage (Independently Owned & Operated)",
-      "phone": "(905) 555-0194",
-      "office": "Mississauga City Centre & Toronto King West",
-      "bookingProvider": "BrokerBay Instant Showing"
+      "agentName": "Your Name, Sales Representative",
+      "brokerageName": "Your Brokerage, Brokerage (Sample Showcase)",
+      "office": "Mississauga & Greater Toronto Area",
+      "bookingProvider": "Showing Request Lead Capture"
     }
   },
   "spatialEstimates": [
@@ -28,7 +27,7 @@
     {
       "feature": "43.6° N GTA Seasonal Solar Ephemeris (Summer vs. Winter)",
       "method": "True Toronto/Mississauga latitude solar elevation calculation",
-      "estimate": "June Solstice peaks at 70° elevation (21:02 EDT sunset); December Solstice peaks at 23° (16:43 EST sunset)."
+      "estimate": "June Solstice peaks at 70° elevation (20:52 EDT sunset); December Solstice peaks at 23° (16:43 EST sunset)."
     },
     {
       "feature": "Lake Ontario & Downtown Toronto CN Tower View Corridor",
@@ -46,6 +45,12 @@
   "buildings": [
     {
       "id": "absolute-world-south",
+      "neighbourhoodKey": "square-one",
+      "lat": 43.5939,
+      "lng": -79.6352,
+      "groundElevationM": 158,
+      "defaultFloor": 38,
+      "defaultExposure": "SE",
       "name": "Absolute World — Square One South Tower",
       "shortName": "Absolute World (Square One)",
       "district": "Mississauga City Centre · L5B 4M4",
@@ -53,7 +58,7 @@
       "floors": 56,
       "heightMeters": 179,
       "startingRent": "$629,900 · $2,750/mo",
-      "startingRentUsd": "MLS® W9418204",
+      "startingRentUsd": "Sample Showcase",
       "availableCount": 2,
       "cameraFocus": {
         "position": [30, 58, 72],
@@ -62,7 +67,7 @@
       "units": [
         {
           "id": "sq1-3804",
-          "mlsNumber": "MLS® W9418204 · 52 DOM Rescue",
+          "mlsNumber": "Sample Showcase · 52 DOM Rescue",
           "code": "Suite 3804",
           "title": "2-Bedroom + Den Wrap-Around Balcony",
           "beds": "2+Den",
@@ -72,6 +77,7 @@
           "rentAed": "$629,900 CAD",
           "rentUsd": "or $2,750 / mo Lease · Maint $718/mo",
           "exposure": "SE Lake Ontario & Twisting Skyline View",
+          "exposureCode": "SE",
           "walkthroughVideo": "/media/walkthroughs/gta-sq1-walkthrough.mp4",
           "reelVideo": "/media/walkthroughs/gta-sq1-reel-9x16.mp4",
           "floorPlan": "/media/floorplans/gta-sq1-plan.jpg",
@@ -98,7 +104,7 @@
         },
         {
           "id": "sq1-2409",
-          "mlsNumber": "MLS® W9421190 · Lease",
+          "mlsNumber": "Sample Showcase · Condo Lease",
           "code": "Suite 2409",
           "title": "2-Bedroom Executive Corner Lease",
           "beds": "2",
@@ -108,6 +114,7 @@
           "rentAed": "$2,650 / mo CAD",
           "rentUsd": "Includes 1 Underground Parking + Locker",
           "exposure": "South-West Burnhamthorpe & Square One View",
+          "exposureCode": "SW",
           "walkthroughVideo": "/media/walkthroughs/gta-sq1-walkthrough.mp4",
           "reelVideo": "/media/walkthroughs/gta-sq1-reel-9x16.mp4",
           "floorPlan": "/media/floorplans/gta-sq1-plan.jpg",
@@ -132,6 +139,12 @@
     },
     {
       "id": "m-city-hurontario",
+      "neighbourhoodKey": "square-one",
+      "lat": 43.5887,
+      "lng": -79.6486,
+      "groundElevationM": 156,
+      "defaultFloor": 44,
+      "defaultExposure": "E",
       "name": "M City Flagship — Burnhamthorpe & Hurontario",
       "shortName": "M City Mississauga",
       "district": "Mississauga Downtown Core · L5B 3C2",
@@ -139,7 +152,7 @@
       "floors": 60,
       "heightMeters": 198,
       "startingRent": "$589,000 · $2,550/mo",
-      "startingRentUsd": "MLS® W9405812",
+      "startingRentUsd": "Sample Showcase",
       "availableCount": 1,
       "cameraFocus": {
         "position": [14, 66, 68],
@@ -148,7 +161,7 @@
       "units": [
         {
           "id": "mcity-4402",
-          "mlsNumber": "MLS® W9405812 · 64 DOM Rescue",
+          "mlsNumber": "Sample Showcase · 64 DOM Rescue",
           "code": "Suite 4402",
           "title": "2-Bedroom + Den Undulating Terrace Suite",
           "beds": "2+Den",
@@ -156,8 +169,9 @@
           "area": "965 sq ft + 210 sq ft Terrace",
           "floor": 44,
           "rentAed": "$589,000 CAD",
-          "rentUsd": "or $2,550 / mo · Seller Motivated",
+          "rentUsd": "or $2,550 / mo · Sample Listing",
           "exposure": "East Lake Ontario & Toronto Skyline Horizon",
+          "exposureCode": "E",
           "walkthroughVideo": "/media/walkthroughs/gta-sq1-walkthrough.mp4",
           "reelVideo": "/media/walkthroughs/gta-sq1-reel-9x16.mp4",
           "floorPlan": "/media/floorplans/gta-sq1-plan.jpg",
@@ -186,6 +200,12 @@
     },
     {
       "id": "toronto-harbour-plaza",
+      "neighbourhoodKey": "toronto-harbourfront",
+      "lat": 43.6416,
+      "lng": -79.3797,
+      "groundElevationM": 77,
+      "defaultFloor": 46,
+      "defaultExposure": "SW",
       "name": "Harbour Plaza Residences — Downtown Toronto",
       "shortName": "Harbour Plaza (Toronto)",
       "district": "Toronto Waterfront & PATH · M5J 2Z2",
@@ -193,7 +213,7 @@
       "floors": 66,
       "heightMeters": 233,
       "startingRent": "$899,000 · $3,850/mo",
-      "startingRentUsd": "MLS® C9430118",
+      "startingRentUsd": "Sample Showcase",
       "availableCount": 1,
       "cameraFocus": {
         "position": [76, 68, 54],
@@ -202,7 +222,7 @@
       "units": [
         {
           "id": "tor-4602",
-          "mlsNumber": "MLS® C9430118 · Featured Corner",
+          "mlsNumber": "Sample Showcase · Harbourfront Corner",
           "code": "Corner Suite 4602",
           "title": "2-Bedroom CN Tower & Harbourfront Corner",
           "beds": "2",
@@ -211,7 +231,8 @@
           "floor": 46,
           "rentAed": "$899,000 CAD",
           "rentUsd": "or $3,850 / mo · Direct PATH Access",
-          "exposure": "NW CN Tower & SW Toronto Islands Harbour View",
+          "exposure": "SW CN Tower & Toronto Islands Harbour View",
+          "exposureCode": "SW",
           "walkthroughVideo": "/media/walkthroughs/gta-tor-walkthrough.mp4",
           "reelVideo": "/media/walkthroughs/gta-tor-reel-9x16.mp4",
           "floorPlan": "/media/floorplans/gta-tor-plan.jpg",
@@ -235,6 +256,12 @@
     },
     {
       "id": "port-credit-waterfront",
+      "neighbourhoodKey": "port-credit",
+      "lat": 43.5504,
+      "lng": -79.5861,
+      "groundElevationM": 78,
+      "defaultFloor": 19,
+      "defaultExposure": "S",
       "name": "Brightwater Port Credit — Waterfront Suites",
       "shortName": "Port Credit Waterfront",
       "district": "Port Credit Mississauga · L5H 4H2",
@@ -242,7 +269,7 @@
       "floors": 29,
       "heightMeters": 98,
       "startingRent": "$749,000 · $3,200/mo",
-      "startingRentUsd": "MLS® W9429085",
+      "startingRentUsd": "Sample Showcase",
       "availableCount": 1,
       "cameraFocus": {
         "position": [88, 48, 66],
@@ -251,7 +278,7 @@
       "units": [
         {
           "id": "pc-1904",
-          "mlsNumber": "MLS® W9429085 · Executive STR / Lease",
+          "mlsNumber": "Sample Showcase · Lakeview Suite",
           "code": "Lakeview 1904",
           "title": "2-Bedroom Marina & Lake Ontario Corner",
           "beds": "2",
@@ -261,6 +288,7 @@
           "rentAed": "$749,000 CAD",
           "rentUsd": "or $3,200 / mo Executive Mid-Term Rental",
           "exposure": "Full South Lake Ontario & Toronto Skyline",
+          "exposureCode": "S",
           "walkthroughVideo": "/media/walkthroughs/gta-tor-walkthrough.mp4",
           "reelVideo": "/media/walkthroughs/gta-tor-reel-9x16.mp4",
           "floorPlan": "/media/floorplans/gta-tor-plan.jpg",

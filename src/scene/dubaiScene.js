@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { computeGtaSeasonalSunModifiers } from './google3dTilesAdapter.js';
+import { computeGtaSeasonalSunModifiers, computeSuiteViewPose } from './google3dTilesAdapter.js';
+import { Google3DTilesLayer } from './google3dTilesLayer.js';
 import {
   createCurtainWallTextures,
   createRoadTexture,
@@ -40,13 +41,14 @@ const REGION_CAMERA_PRESETS = {
 };
 
 export class DubaiWindowScene {
-  constructor({ container, manifest, onHoverBuilding, onSelectBuilding }) {
+  constructor({ container, manifest, onHoverBuilding, onSelectBuilding, onTilesAttribution }) {
     this.container = container;
     this.manifest = manifest;
     this.regionId = manifest.regionId || 'dubai';
     this.season = 'summer';
     this.onHoverBuilding = onHoverBuilding;
     this.onSelectBuilding = onSelectBuilding;
+    this.onTilesAttribution = onTilesAttribution;
 
     this.timeOfDay = 0.44;
     this.hoveredId = null;
@@ -60,6 +62,11 @@ export class DubaiWindowScene {
     this.cameraTween = null;
     this.worldGroup = null;
 
+    this.googleTilesLayer = null;
+    this.isLiveTilesActive = false;
+    this.activeGeoPose = null;
+    this.activeCameraPreset = 'window';
+
     this.pointer = new THREE.Vector2(-999, -999);
     this.pointerDownPos = { x: 0, y: 0 };
     this.raycaster = new THREE.Raycaster();
@@ -69,6 +76,7 @@ export class DubaiWindowScene {
     this._initLighting();
     this._buildSkyDome();
     this._rebuildWorldForManifest(manifest);
+    this._initGoogleTilesIfConfigured();
     this._bindEvents();
 
     this.setTimeOfDay(this.timeOfDay);
@@ -136,8 +144,100 @@ export class DubaiWindowScene {
 
   _buildSkyDome() {
     this.skyMat = createSkyDomeMaterial();
-    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(950, 40, 28), this.skyMat);
-    this.scene.add(skyDome);
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(950, 40, 28), this.skyMat);
+    this.scene.add(this.skyDome);
+  }
+
+  _getPoseForBuilding(building) {
+    return computeSuiteViewPose({
+      neighbourhoodKey: building?.neighbourhoodKey || 'square-one',
+      lat: building?.lat,
+      lng: building?.lng,
+      groundElevationM: building?.groundElevationM,
+      label: building?.shortName || building?.name,
+      floor: building?.defaultFloor ?? building?.units?.[0]?.floor ?? 38,
+      exposure: building?.defaultExposure ?? 'SE',
+    });
+  }
+
+  _initGoogleTilesIfConfigured() {
+    const apiKey = import.meta.env?.VITE_GOOGLE_MAPS_3D_TILES_KEY;
+    if (this.regionId !== 'gta' || !apiKey) {
+      this._disposeGoogleTiles();
+      return;
+    }
+
+    this._disposeGoogleTiles();
+    const initialBuilding = this.manifest?.buildings?.[0] || null;
+    const initialPose = this._getPoseForBuilding(initialBuilding);
+    this.activeGeoPose = initialPose;
+
+    try {
+      this.googleTilesLayer = new Google3DTilesLayer({
+        apiKey,
+        scene: this.scene,
+        camera: this.camera,
+        renderer: this.renderer,
+        initialPose,
+        onAttributionChange: (text) => this.onTilesAttribution?.(text),
+        onFallback: (reason) => {
+          console.warn('Google 3D Tiles unavailable, switching to procedural GTA skyline:', reason);
+          this._disposeGoogleTiles();
+          this.flyToCameraPreset(this.activeCameraPreset || 'window');
+        },
+      });
+
+      this.isLiveTilesActive = true;
+      if (this.worldGroup) this.worldGroup.visible = false;
+      this.camera.near = 1.0;
+      this.camera.far = 25000;
+      this.camera.updateProjectionMatrix();
+      this.controls.minDistance = 12;
+      this.controls.maxDistance = 2400;
+      if (this.skyDome) this.skyDome.scale.setScalar(20);
+      if (this.scene?.fog) this.scene.fog.density = 0.00018;
+
+      const presets = this.googleTilesLayer.getCameraPresetsForPose(initialPose);
+      this.camera.position.copy(presets.window.position);
+      this.controls.target.copy(presets.window.target);
+      this.controls.update();
+    } catch (err) {
+      console.warn('Failed to initialize Google 3D Tiles, using procedural GTA skyline:', err);
+      this._disposeGoogleTiles();
+    }
+  }
+
+  _disposeGoogleTiles() {
+    if (this.googleTilesLayer) {
+      this.googleTilesLayer.dispose();
+      this.googleTilesLayer = null;
+    }
+    this.isLiveTilesActive = false;
+    if (this.worldGroup) this.worldGroup.visible = true;
+    if (this.camera) {
+      this.camera.near = 0.5;
+      this.camera.far = 1800;
+      this.camera.updateProjectionMatrix();
+    }
+    if (this.controls) {
+      this.controls.minDistance = 24;
+      this.controls.maxDistance = 330;
+    }
+    if (this.skyDome) this.skyDome.scale.setScalar(1);
+    if (this.scene?.fog) this.scene.fog.density = 0.00135;
+    this.onTilesAttribution?.('');
+  }
+
+  focusSuitePose(pose) {
+    if (!pose) return;
+    this.activeGeoPose = pose;
+    if (this.isLiveTilesActive && this.googleTilesLayer) {
+      this.googleTilesLayer.setLocationPose(pose);
+      this.googleTilesLayer.setSolarGrading(this.timeOfDay, this.season);
+      this.activeCameraPreset = 'window';
+      const presets = this.googleTilesLayer.getCameraPresetsForPose(pose);
+      this._startCameraTween(presets.window.position, presets.window.target);
+    }
   }
 
   setManifestAndRegion(manifest) {
@@ -145,8 +245,12 @@ export class DubaiWindowScene {
     this.regionId = manifest.regionId || 'dubai';
     this.hoveredId = null;
     this.selectedId = null;
+    this._disposeGoogleTiles();
     this._rebuildWorldForManifest(manifest);
-    this.flyToCameraPreset('window');
+    this._initGoogleTilesIfConfigured();
+    if (!this.isLiveTilesActive) {
+      this.flyToCameraPreset('window');
+    }
     this.setTimeOfDay(this.timeOfDay);
   }
 
@@ -1224,19 +1328,46 @@ export class DubaiWindowScene {
     for (const bulb of this.streetLightBulbs) {
       bulb.visible = t < 0.62;
     }
+
+    if (this.isLiveTilesActive && this.googleTilesLayer) {
+      this.googleTilesLayer.setSolarGrading(t, this.season);
+    }
   }
 
   flyToCameraPreset(presetName) {
+    this.activeCameraPreset = presetName || 'window';
+    if (this.isLiveTilesActive && this.googleTilesLayer) {
+      const presets = this.googleTilesLayer.getCameraPresetsForPose(this.activeGeoPose);
+      const preset = presets[presetName] || presets.window;
+      this._startCameraTween(preset.position, preset.target);
+      return;
+    }
     const regionPresets = REGION_CAMERA_PRESETS[this.regionId] || REGION_CAMERA_PRESETS.gta;
     const preset = regionPresets[presetName] || regionPresets.window;
     this._startCameraTween(preset.position, preset.target);
   }
 
-  focusBuilding(buildingId) {
+  focusBuilding(buildingId, unitOverride = null) {
     this.selectedId = buildingId;
     this._updateHighlightStates();
     const b = this.manifest.buildings.find((item) => item.id === buildingId);
-    if (!b || !b.cameraFocus) return;
+    if (!b) return;
+
+    if (this.isLiveTilesActive && this.googleTilesLayer) {
+      const pose = computeSuiteViewPose({
+        neighbourhoodKey: b.neighbourhoodKey || 'square-one',
+        lat: unitOverride?.lat ?? b.lat,
+        lng: unitOverride?.lng ?? b.lng,
+        groundElevationM: unitOverride?.groundElevationM ?? b.groundElevationM,
+        label: b.shortName || b.name,
+        floor: unitOverride?.floor ?? b.defaultFloor ?? b.units?.[0]?.floor ?? 38,
+        exposure: unitOverride?.exposureCode ?? b.defaultExposure ?? 'SE',
+      });
+      this.focusSuitePose(pose);
+      return;
+    }
+
+    if (!b.cameraFocus) return;
     this._startCameraTween(
       new THREE.Vector3(...b.cameraFocus.position),
       new THREE.Vector3(...b.cameraFocus.target)
@@ -1286,6 +1417,7 @@ export class DubaiWindowScene {
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
+      this.googleTilesLayer?.onResize();
     };
     window.addEventListener('resize', this._onResize);
 
@@ -1428,8 +1560,13 @@ export class DubaiWindowScene {
       if (u >= 1) this.cameraTween = null;
     }
 
-    this._updateTraffic(dt);
+    if (!this.isLiveTilesActive) {
+      this._updateTraffic(dt);
+    }
     this.controls.update();
+    if (this.isLiveTilesActive && this.googleTilesLayer) {
+      this.googleTilesLayer.update();
+    }
     this.renderer.render(this.scene, this.camera);
   }
 }

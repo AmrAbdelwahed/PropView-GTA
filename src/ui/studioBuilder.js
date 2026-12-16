@@ -1,18 +1,21 @@
-import { computeSuiteViewPose } from '../scene/google3dTilesAdapter.js';
+import { computeSuiteViewPose, geocodeGtaAddress } from '../scene/google3dTilesAdapter.js';
 
 /**
  * Self-Serve GTA Listing Tour Studio & Watermarked Pay-to-Unlock Controller
  * =========================================================================
- * Powers the compliant GTA outbound & self-serve sales workflow:
- *   1. Realtor / Photographer enters MLS# or address (or clicks 1-click Square One preset)
- *      and drops room photos + iGUIDE floor plan.
- *   2. Computes Google 3D Tiles suite elevation & RECO Oct 2026 compliance checks.
+ * Powers the compliant GTA outbound & concierge preview workflow:
+ *   1. Realtor / Founder enters listing address, floor, exposure (or clicks 1-click Square One preset)
+ *      and optionally overrides GPS coordinates or uploads room photos.
+ *   2. Computes 3D suite elevation & RECO Oct 2026 compliance telemetry.
  *   3. Launches a Watermarked Preview Tour inside the 3D scene.
- *   4. Simulates (or routes to `VITE_STRIPE_PAYMENT_LINK`) the $79 CAD Stripe Pay-to-Unlock
- *      webhook, instantly removing the watermark and issuing PropTx Article 6 Unbranded
- *      MLS + Branded Social URLs + 9:16 Vertical Reel MP4 download.
+ *   4. Routes to `VITE_STRIPE_PAYMENT_LINK` / `VITE_STRIPE_PRO_LINK` (when set) or unlocks
+ *      the preview cleanly for live demos.
  */
-export function initStudioAndCheckout({ onPublishPreviewListing, onUnlockActiveListing }) {
+export function initStudioAndCheckout({
+  onPublishPreviewListing,
+  onUnlockActiveListing,
+  onNotify,
+}) {
   const studioDialog = document.getElementById('studio-dialog');
   const checkoutDialog = document.getElementById('checkout-dialog');
 
@@ -22,42 +25,85 @@ export function initStudioAndCheckout({ onPublishPreviewListing, onUnlockActiveL
   const corridorSelect = document.getElementById('studio-corridor');
   const floorInput = document.getElementById('studio-floor');
   const exposureSelect = document.getElementById('studio-exposure');
+  const latInput = document.getElementById('studio-lat');
+  const lngInput = document.getElementById('studio-lng');
+  const geocodeBtn = document.getElementById('btn-geocode-address');
   const priceInput = document.getElementById('studio-price');
   const photosInput = document.getElementById('studio-photos-input');
   const poseReadout = document.getElementById('studio-3d-pose-readout');
 
-  function updatePoseTelemetry() {
-    if (!poseReadout) return;
-    const pose = computeSuiteViewPose({
+  function parseOptionalCoord(el) {
+    const raw = el?.value?.trim();
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function getCurrentPose() {
+    return computeSuiteViewPose({
       neighbourhoodKey: corridorSelect.value,
+      lat: parseOptionalCoord(latInput),
+      lng: parseOptionalCoord(lngInput),
       floor: parseInt(floorInput.value || '32', 10),
       exposure: exposureSelect.value,
     });
+  }
+
+  function updatePoseTelemetry() {
+    if (!poseReadout) return;
+    const pose = getCurrentPose();
     const tilesBadge = pose.isLive3DTilesConfigured
-      ? 'Google 3D Tiles API Key Active'
-      : 'Procedural GTA 3D Corridor (Set VITE_GOOGLE_MAPS_3D_TILES_KEY for Live Tiles)';
+      ? 'Google 3D Tiles Active'
+      : 'Procedural GTA 3D Skyline (Set Google 3D Tiles Key for Real Buildings)';
     poseReadout.textContent = `${pose.lat.toFixed(4)}° N, ${Math.abs(pose.lng).toFixed(4)}° W · Suite Alt ${pose.altitudeMetersMSL}m MSL (${pose.aboveGroundMeters}m AGL) · Bearing ${pose.headingDeg}° ${pose.exposure} · ${tilesBadge}`;
   }
 
-  for (const el of [corridorSelect, floorInput, exposureSelect]) {
+  for (const el of [corridorSelect, floorInput, exposureSelect, latInput, lngInput]) {
     el?.addEventListener('change', updatePoseTelemetry);
     el?.addEventListener('input', updatePoseTelemetry);
   }
   updatePoseTelemetry();
 
-  // 1-Click Stale Square One Condo Rescue Preset (for fast live sales calls)
+  // Optional Geocoding button for live Google 3D Tiles addresses
+  geocodeBtn?.addEventListener('click', async () => {
+    const apiKey = import.meta.env?.VITE_GOOGLE_MAPS_3D_TILES_KEY;
+    if (!apiKey) {
+      onNotify?.('Live Geocoding uses VITE_GOOGLE_MAPS_3D_TILES_KEY — or type Lat/Lng manually.');
+      return;
+    }
+    const prevText = geocodeBtn.textContent;
+    geocodeBtn.disabled = true;
+    geocodeBtn.textContent = 'Looking up GTA GPS…';
+    try {
+      const geo = await geocodeGtaAddress(titleInput.value, apiKey);
+      if (latInput) latInput.value = geo.lat.toFixed(4);
+      if (lngInput) lngInput.value = geo.lng.toFixed(4);
+      updatePoseTelemetry();
+      onNotify?.(`Pinned GPS: ${geo.formattedAddress}`);
+    } catch (err) {
+      onNotify?.(`Address lookup skipped (${err.message}). Using selected GTA corridor.`);
+    } finally {
+      geocodeBtn.disabled = false;
+      geocodeBtn.textContent = prevText;
+    }
+  });
+
+  // 1-Click Sample Square One Condo Preset
   document.getElementById('btn-fill-sq1-sample')?.addEventListener('click', () => {
-    mlsInput.value = 'MLS® W9488310 · 58 DOM Rescue';
+    mlsInput.value = 'Sample · 58 DOM Rescue';
     titleInput.value = '3880 Duke of York Blvd #3208 — 2BR + Den';
     corridorSelect.value = 'square-one';
     floorInput.value = '32';
     exposureSelect.value = 'SE';
+    if (latInput) latInput.value = '43.5912';
+    if (lngInput) lngInput.value = '-79.6438';
     priceInput.value = '$599,000 CAD (or $2,650/mo)';
     updatePoseTelemetry();
   });
 
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
+    const pose = getCurrentPose();
     const uploadedFiles = Array.from(photosInput?.files || []);
     const customPhotos =
       uploadedFiles.length > 0
@@ -92,16 +138,20 @@ export function initStudioAndCheckout({ onPublishPreviewListing, onUnlockActiveL
 
     const newUnit = {
       id: `custom-${Date.now()}`,
-      mlsNumber: mlsInput.value.trim() || 'MLS® W9499102 · Agent Preview',
-      code: `Floor ${floorInput.value || 32} Preview`,
+      mlsNumber: mlsInput.value.trim() || 'Custom Listing Preview',
+      code: `Floor ${pose.floor} Preview`,
       title: titleInput.value.trim() || '2-Bedroom GTA High-Rise Suite',
       beds: '2+Den',
       baths: 2,
       area: '960 sq ft + Balcony',
-      floor: parseInt(floorInput.value || '32', 10),
+      floor: pose.floor,
+      lat: pose.lat,
+      lng: pose.lng,
+      groundElevationM: pose.groundElevationM,
       rentAed: priceInput.value.trim() || '$599,000 CAD',
       rentUsd: 'Watermarked Preview · Unlock $79 CAD for MLS & 9:16 Reel',
-      exposure: `${exposureSelect.value} Exposure · 43.6° N Sun-Path`,
+      exposure: `${pose.exposure} Exposure · 43.6° N Sun-Path`,
+      exposureCode: pose.exposure,
       walkthroughVideo: isToronto
         ? '/media/walkthroughs/gta-tor-walkthrough.mp4'
         : '/media/walkthroughs/gta-sq1-walkthrough.mp4',
@@ -121,16 +171,21 @@ export function initStudioAndCheckout({ onPublishPreviewListing, onUnlockActiveL
     };
 
     studioDialog?.close();
-    onPublishPreviewListing(targetBuildingId, newUnit);
+    onPublishPreviewListing(targetBuildingId, newUnit, pose);
   });
 
-  // Stripe Pay-to-Unlock Checkout Simulation (or Live Payment Link if env set)
-  document.getElementById('btn-confirm-stripe-unlock')?.addEventListener('click', () => {
-    const liveStripeUrl = import.meta.env?.VITE_STRIPE_PAYMENT_LINK;
-    if (liveStripeUrl) {
-      window.open(liveStripeUrl, '_blank', 'noopener');
+  function handleCheckout(plan) {
+    const singleUrl = import.meta.env?.VITE_STRIPE_PAYMENT_LINK;
+    const proUrl = import.meta.env?.VITE_STRIPE_PRO_LINK || singleUrl;
+    const targetUrl = plan === 'pro' ? proUrl : singleUrl;
+
+    if (targetUrl) {
+      window.open(targetUrl, '_blank', 'noopener');
     }
     checkoutDialog?.close();
-    onUnlockActiveListing();
-  });
+    onUnlockActiveListing({ isLiveCheckout: Boolean(targetUrl), plan });
+  }
+
+  document.getElementById('btn-confirm-stripe-unlock')?.addEventListener('click', () => handleCheckout('single'));
+  document.getElementById('btn-confirm-stripe-pro')?.addEventListener('click', () => handleCheckout('pro'));
 }

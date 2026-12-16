@@ -18,10 +18,11 @@ npm install
 npm run dev
 ```
 
-Open your browser to:
-- **Branded Realtor & Studio Mode (Default GTA):** `http://localhost:5173/`
-- **PropTx MLS® Article 6 Unbranded Virtual Tour Mode:** `http://localhost:5173/?mls=unbranded` *(strips 100% of agent, brokerage, and vendor branding)*
-- **Dubai Opera District Showcase:** `http://localhost:5173/?region=dubai` *(or switch inside the top-left Region Switcher)*
+Open your browser to any of the **4 built-in application modes**:
+- **GTA Realtor Pitch & Showcase (Default):** `http://localhost:5173/` *(clean GTA skyline, 43.6° N sunlight bar, Tower Rail, Studio Preview, and PropTx Unbranded toggle)*
+- **Direct Branded Buyer Tour:** `http://localhost:5173/?tour=sq1-3804` *(auto-opens Suite 3804 directly for buyers and hides pitch/admin buttons)*
+- **PropTx MLS® Article 6 Unbranded Virtual Tour Mode:** `http://localhost:5173/?mls=unbranded&tour=sq1-3804` *(strictly strips 100% of agent, brokerage, vendor, and Reel branding)*
+- **Founder / Partner Admin Mode:** `http://localhost:5173/?admin=1` *(unlocks Dubai reference showcase toggle, Window Photo & 3D Specs modal, and Wan 2.2 Pipeline CLI modal)*
 
 ### Preview Production Build Locally
 ```bash
@@ -42,7 +43,11 @@ Vercel is the **fastest and easiest way to deploy privately for free** because V
    - **Framework Preset:** `Vite`
    - **Build Command:** `npm run build`
    - **Output Directory:** `dist`
-4. *(Optional)* Add environment variables from `.env.example` (`VITE_GOOGLE_MAPS_3D_TILES_KEY`, `VITE_STRIPE_PAYMENT_LINK`) under **Environment Variables**.
+4. *(Optional)* Add environment variables from `.env.example` under **Environment Variables**:
+   - `VITE_GOOGLE_MAPS_3D_TILES_KEY` *(enables live Google Maps Photorealistic 3D Tiles for any GTA address; falls back cleanly to the procedural GTA skyline when unset)*
+   - `VITE_STRIPE_PAYMENT_LINK` *(CAD Stripe Payment Link for $79 single-listing unlocks)*
+   - `VITE_STRIPE_PRO_LINK` *(CAD Stripe Payment Link for $199/mo Top Producer plan)*
+   - `VITE_BOOKING_WEBHOOK_URL` *(Formspree / Web3Forms / Zapier endpoint for `Book Showing` buyer leads)*
 5. Click **Deploy** (builds in ~20 seconds).
 
 ### Make Your Vercel URL Private (Deployment Protection)
@@ -106,12 +111,13 @@ python3 scripts/export_social_reel.py \
   --badge 'SQUARE ONE · MISSISSAUGA (L5B)' \
   --headline 'Suite 3804 · 2BR + Den Wrap Balcony' \
   --subline '$629,900 ($2,750/mo) · 945+185 Sq Ft · Steps to Hurontario LRT' \
-  --agent 'Maya Patel, Sales Rep · Royal Heritage Realty, Brokerage'
+  --agent 'Your Name, Sales Rep · Your Brokerage'
 ```
 
 ---
 
 ## 5. Architecture & Go-To-Market Docs Included
 
+- [`docs/SALES_AND_PITCH_PLAYBOOK.md`](./docs/SALES_AND_PITCH_PLAYBOOK.md) — Word-for-word GTA open-house pitch scripts, 2-minute customer walkthrough flow, CASL-compliant IG DM & cold email templates, top 8 realtor objection rebuttals, 20-minute concierge SOP, budget API key setup, and 30-day launch calendar.
 - [`docs/GTA_PRODUCTION_AND_GTM_PLAN.md`](./docs/GTA_PRODUCTION_AND_GTM_PLAN.md) — Mississauga/Toronto condo market analysis, Ontario PropTx Article 6 & RECO Oct 2026 compliance blueprint, unit economics (~95% gross margin), pricing tiers, and outbound GTA realtor/photo-studio sales playbook.
 - [`docs/FEASIBILITY_AND_ARCHITECTURE.md`](./docs/FEASIBILITY_AND_ARCHITECTURE.md) — Gemini 4 Carbon vs. GPT-6.3 Astra comparison and Higgsfield HappyWan vs. open-weights Wan 2.2 `FLF2V` technical deep dive.

@@ -74,7 +74,14 @@ async function initApp() {
 
   const urlParams = new URLSearchParams(window.location.search);
   const isStrictQueryUnbranded = urlParams.get('mls') === 'unbranded';
-  const initialRegion = urlParams.get('region') === 'dubai' ? 'dubai' : 'gta';
+  const requestedTourId = urlParams.get('tour')?.trim() || '';
+  const isClientTourMode = Boolean(requestedTourId) || urlParams.get('client') === '1';
+  const isAdminMode = urlParams.get('admin') === '1' && !isStrictQueryUnbranded;
+  const initialRegion =
+    urlParams.get('region') === 'dubai' && !isStrictQueryUnbranded ? 'dubai' : 'gta';
+
+  document.body.classList.toggle('is-client-tour', isClientTourMode);
+  document.body.classList.toggle('is-admin-mode', isAdminMode);
 
   let activeRegion = initialRegion;
   let activeManifest = manifests[activeRegion];
@@ -87,6 +94,7 @@ async function initApp() {
   const canvasContainer = document.getElementById('scene-canvas');
   const toastEl = document.getElementById('app-toast');
   const unbrandedBanner = document.getElementById('unbranded-preview-banner');
+  const tilesAttributionEl = document.getElementById('tiles-attribution');
 
   const hoverCard = document.getElementById('building-hover-card');
   const hoverDistrict = document.getElementById('hover-district');
@@ -157,6 +165,16 @@ async function initApp() {
     },
     onSelectBuilding(building) {
       openBuildingDrawer(building);
+    },
+    onTilesAttribution(text) {
+      if (!tilesAttributionEl) return;
+      if (text) {
+        tilesAttributionEl.textContent = text;
+        tilesAttributionEl.hidden = false;
+      } else {
+        tilesAttributionEl.textContent = '';
+        tilesAttributionEl.hidden = true;
+      }
     },
   });
 
@@ -239,7 +257,8 @@ async function initApp() {
         <span class="tower-pill-rent">${b.startingRent.split('·')[0].trim()}</span>
       `;
       btn.addEventListener('click', () => {
-        scene.focusBuilding(b.id);
+        const defaultUnit = b.units?.[0] || null;
+        scene.focusBuilding(b.id, defaultUnit);
         openBuildingDrawer(b);
       });
       towerRail.appendChild(btn);
@@ -274,6 +293,7 @@ async function initApp() {
           el.classList.remove('is-active');
         }
         btn.classList.add('is-active');
+        scene.focusBuilding(building.id, unit);
         renderActiveUnit(unit);
       });
       unitSwitcher.appendChild(btn);
@@ -505,15 +525,20 @@ async function initApp() {
   });
 
   async function copyPropTxUnbrandedUrl() {
-    const u = new URL(window.location.href);
+    const u = new URL(window.location.origin + window.location.pathname);
     u.searchParams.set('mls', 'unbranded');
-    u.searchParams.set('region', activeRegion);
+    if (activeUnit?.id) {
+      u.searchParams.set('tour', activeUnit.id);
+    }
+    if (activeRegion !== 'gta') {
+      u.searchParams.set('region', activeRegion);
+    }
     try {
       await navigator.clipboard.writeText(u.toString());
     } catch {
       // Clipboard blocked in headless context
     }
-    showToast(`Copied PropTx Unbranded MLS® Link: ${u.pathname}?mls=unbranded`);
+    showToast(`Copied PropTx Unbranded MLS® Link: ${u.pathname}${u.search}`);
   }
 
   document.getElementById('btn-copy-unbranded-url')?.addEventListener('click', copyPropTxUnbrandedUrl);
@@ -535,10 +560,59 @@ async function initApp() {
   document.getElementById('btn-source-compare')?.addEventListener('click', () => estimatesDialog.showModal());
   document.getElementById('btn-wan-pipeline')?.addEventListener('click', () => pipelineDialog.showModal());
 
-  document.getElementById('booking-form')?.addEventListener('submit', (e) => {
+  const bookingForm = document.getElementById('booking-form');
+  const bookingConfirmMsg = document.getElementById('booking-confirm-msg');
+  bookingForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    bookingDialog.close();
-    showToast('Showing request dispatched to listing brokerage via BrokerBay ✓');
+    const webhookUrl = import.meta.env?.VITE_BOOKING_WEBHOOK_URL;
+    const submitBtn = bookingForm.querySelector('button[type="submit"]');
+    const formData = new FormData(bookingForm);
+    const payload = {
+      buyer_name: formData.get('buyer_name'),
+      contact: formData.get('contact'),
+      preferred_time: formData.get('preferred_time'),
+      representation: formData.get('representation'),
+      building: activeBuilding?.name || 'GTA Condo Showcase',
+      unit_code: activeUnit?.code || '',
+      unit_title: activeUnit?.title || '',
+      tour_url: window.location.href,
+      submitted_at: new Date().toISOString(),
+    };
+
+    if (!webhookUrl) {
+      bookingDialog.close();
+      showToast('Demo showing request received — connect VITE_BOOKING_WEBHOOK_URL for live lead alerts.');
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending…';
+    }
+    try {
+      const res = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      bookingForm.reset();
+      bookingDialog.close();
+      showToast('Showing request sent to listing agent ✓');
+    } catch (err) {
+      if (bookingConfirmMsg) {
+        bookingConfirmMsg.textContent = `Could not reach booking webhook (${err.message}). Please try again.`;
+      }
+      showToast('Showing request delivery failed — check webhook URL.');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Confirm Showing Request →';
+      }
+    }
   });
 
   document.getElementById('btn-copy-cli')?.addEventListener('click', async (e) => {
@@ -583,26 +657,35 @@ async function initApp() {
     });
   }
 
-  // Wire Self-Serve GTA Listing Tour Studio & $79 CAD Stripe Unlock
+  // Wire Self-Serve GTA Listing Tour Studio & Stripe Unlock
   initStudioAndCheckout({
-    async onPublishPreviewListing(targetBuildingId, newUnit) {
+    onNotify: showToast,
+    async onPublishPreviewListing(targetBuildingId, newUnit, pose) {
       if (activeRegion !== 'gta') {
         document.getElementById('region-gta')?.click();
       }
       const targetBuilding =
         activeManifest.buildings.find((b) => b.id === targetBuildingId) || activeManifest.buildings[0];
       targetBuilding.units.unshift(newUnit);
-      scene.focusBuilding(targetBuilding.id);
+      scene.focusBuilding(targetBuilding.id, newUnit);
+      if (pose) {
+        scene.focusSuitePose(pose);
+      }
       openBuildingDrawer(targetBuilding, 0);
-      showToast('Generated Watermarked GTA Preview Tour · Ready for Realtor Review');
+      showToast('Watermarked GTA Preview Tour Ready · Review or Unlock Below');
     },
-    onUnlockActiveListing() {
+    onUnlockActiveListing({ isLiveCheckout, plan } = {}) {
       if (activeUnit) {
         activeUnit.isWatermarkedPreview = false;
         activeUnit.rentUsd = 'Unlocked ✓ · PropTx Unbranded MLS® & 9:16 Reel Active';
         renderActiveUnit(activeUnit);
       }
-      showToast('Payment Confirmed ($79 CAD) · Watermark Removed & MLS® Links Activated ✓');
+      const planLabel = plan === 'pro' ? 'Pro Plan ($199/mo)' : '$79 CAD Single Unlock';
+      showToast(
+        isLiveCheckout
+          ? `Stripe checkout opened (${planLabel}) · Preview unlocked locally ✓`
+          : `Demo preview unlocked (${planLabel}) · Connect VITE_STRIPE_PAYMENT_LINK for live checkout ✓`
+      );
     },
   });
 
@@ -610,6 +693,18 @@ async function initApp() {
   renderManifestHeaderAndModals();
   renderTowerRail();
   applyLighting(0.44);
+
+  // Direct Listing Tour Deep-Link (?tour=<unitId> or ?mls=unbranded&tour=<unitId>)
+  if (requestedTourId) {
+    for (const b of activeManifest.buildings || []) {
+      const idx = (b.units || []).findIndex((u) => u.id === requestedTourId);
+      if (idx !== -1) {
+        scene.focusBuilding(b.id, b.units[idx]);
+        openBuildingDrawer(b, idx);
+        break;
+      }
+    }
+  }
 }
 
 await initApp();

@@ -1041,8 +1041,46 @@ body {
  * GTA PRODUCTION MVP: PropTx Unbranded Mode, RECO Disclosure, 9:16 Reel & Studio
  * ========================================================================== */
 
-body.is-unbranded-mls .branded-only {
+/* 4-Mode Visibility Controls (Pitch Showcase, Client Tour, PropTx Unbranded MLS, Admin) */
+.admin-only {
   display: none !important;
+}
+
+body.is-admin-mode .admin-only {
+  display: inline-flex !important;
+}
+
+body.is-admin-mode .region-switcher.admin-only {
+  display: inline-flex !important;
+}
+
+body.is-client-tour .pitch-only,
+body.is-unbranded-mls .pitch-only,
+body.is-unbranded-mls .branded-only,
+body.is-unbranded-mls .admin-only,
+body.is-unbranded-mls.is-admin-mode .branded-only,
+body.is-unbranded-mls.is-admin-mode .admin-only {
+  display: none !important;
+}
+
+.tiles-attribution {
+  position: fixed;
+  right: 0.9rem;
+  bottom: 0.55rem;
+  z-index: 18;
+  max-width: min(520px, 60vw);
+  padding: 0.22rem 0.55rem;
+  border-radius: 5px;
+  background: hsla(28, 13%, 9%, 0.72);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  line-height: 1.3;
+  color: var(--ink-muted);
+  pointer-events: none;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .unbranded-banner {
@@ -1067,6 +1105,7 @@ body.is-unbranded-mls .branded-only {
 .unbranded-banner[hidden],
 .unlock-banner[hidden],
 .video-watermark[hidden],
+.tiles-attribution[hidden],
 .app-toast[hidden] {
   display: none !important;
 }
@@ -1423,6 +1462,23 @@ body.is-unbranded-mls .branded-only {
   padding-left: 1.1rem;
   font-size: 0.76rem;
   line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.form-field-inline-action {
+  justify-content: flex-end;
+}
+
+.form-field-inline-action .hud-btn {
+  padding: 0.5rem 0.75rem;
+  text-align: center;
+  width: 100%;
+}
+
+.checkout-footnote {
+  margin: 0.85rem 0 0;
+  text-align: center;
+  font-size: 0.74rem;
   color: var(--ink-secondary);
 }
 

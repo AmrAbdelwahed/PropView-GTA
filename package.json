@@ -13,6 +13,7 @@
     "vite": "^8.0.0"
   },
   "dependencies": {
+    "3d-tiles-renderer": "^0.5.5",
     "three": "^0.183.2"
   }
 }
