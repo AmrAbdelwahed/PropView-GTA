@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { computeGtaSeasonalSunModifiers, computeSuiteViewPose } from './google3dTilesAdapter.js';
+import {
+  computeGtaSeasonalSunModifiers,
+  computeGtaSunVectorEnu,
+  computeSuiteViewPose,
+} from './google3dTilesAdapter.js';
 import { Google3DTilesLayer } from './google3dTilesLayer.js';
 import {
   createCurtainWallTextures,
@@ -189,13 +193,15 @@ export class DubaiWindowScene {
 
       this.isLiveTilesActive = true;
       if (this.worldGroup) this.worldGroup.visible = false;
+      this.camera.fov = 35;
       this.camera.near = 1.0;
       this.camera.far = 25000;
       this.camera.updateProjectionMatrix();
       this.controls.minDistance = 12;
       this.controls.maxDistance = 2400;
+      if (this.renderer) this.renderer.toneMappingExposure = 1.02;
       if (this.skyDome) this.skyDome.scale.setScalar(20);
-      if (this.scene?.fog) this.scene.fog.density = 0.00011;
+      if (this.scene?.fog) this.scene.fog.density = 0.00004;
 
       const presets = this.googleTilesLayer.getCameraPresetsForPose(initialPose);
       this.camera.position.copy(presets.window.position);
@@ -215,6 +221,7 @@ export class DubaiWindowScene {
     this.isLiveTilesActive = false;
     if (this.worldGroup) this.worldGroup.visible = true;
     if (this.camera) {
+      this.camera.fov = 43;
       this.camera.near = 0.5;
       this.camera.far = 1800;
       this.camera.updateProjectionMatrix();
@@ -223,6 +230,7 @@ export class DubaiWindowScene {
       this.controls.minDistance = 24;
       this.controls.maxDistance = 330;
     }
+    if (this.renderer) this.renderer.toneMappingExposure = 1.08;
     if (this.skyDome) this.skyDome.scale.setScalar(1);
     if (this.scene?.fog) this.scene.fog.density = 0.00135;
     this.onTilesAttribution?.('');
@@ -235,6 +243,7 @@ export class DubaiWindowScene {
       this.googleTilesLayer.setLocationPose(pose);
       this.googleTilesLayer.setSolarGrading(this.timeOfDay, this.season);
       this.activeCameraPreset = 'window';
+      this.googleTilesLayer.setVantageMode('window');
       const presets = this.googleTilesLayer.getCameraPresetsForPose(pose);
       this._startCameraTween(presets.window.position, presets.window.target);
     }
@@ -1267,19 +1276,24 @@ export class DubaiWindowScene {
     this.timeOfDay = THREE.MathUtils.clamp(value, 0, 1);
     const t = this.timeOfDay;
 
-    // Apply 43.6° N GTA seasonal solar modifiers when in GTA region
-    const mod =
-      this.regionId === 'gta'
-        ? computeGtaSeasonalSunModifiers(this.season)
-        : { maxElevationScale: 1.0, azimuthSouthBias: 0.0 };
+    let sunDir;
+    if (this.isLiveTilesActive && this.regionId === 'gta') {
+      const enuSun = computeGtaSunVectorEnu(t, this.season);
+      sunDir = new THREE.Vector3(enuSun.x, enuSun.y, enuSun.z).normalize();
+    } else {
+      const mod =
+        this.regionId === 'gta'
+          ? computeGtaSeasonalSunModifiers(this.season)
+          : { maxElevationScale: 1.0, azimuthSouthBias: 0.0 };
 
-    const sunElev = THREE.MathUtils.lerp(-0.18, 1.08 * mod.maxElevationScale, t);
-    const sunAzim = THREE.MathUtils.lerp(-2.55 + mod.azimuthSouthBias, -0.85 + mod.azimuthSouthBias, t);
-    const sunDir = new THREE.Vector3(
-      Math.cos(sunElev) * Math.cos(sunAzim),
-      Math.sin(sunElev),
-      Math.cos(sunElev) * Math.sin(sunAzim)
-    ).normalize();
+      const sunElev = THREE.MathUtils.lerp(-0.18, 1.08 * mod.maxElevationScale, t);
+      const sunAzim = THREE.MathUtils.lerp(-2.55 + mod.azimuthSouthBias, -0.85 + mod.azimuthSouthBias, t);
+      sunDir = new THREE.Vector3(
+        Math.cos(sunElev) * Math.cos(sunAzim),
+        Math.sin(sunElev),
+        Math.cos(sunElev) * Math.sin(sunAzim)
+      ).normalize();
+    }
 
     this.skyMat.uniforms.uTimeOfDay.value = t;
     this.skyMat.uniforms.uSunDir.value.copy(sunDir);
@@ -1337,6 +1351,7 @@ export class DubaiWindowScene {
   flyToCameraPreset(presetName) {
     this.activeCameraPreset = presetName || 'window';
     if (this.isLiveTilesActive && this.googleTilesLayer) {
+      this.googleTilesLayer.setVantageMode(this.activeCameraPreset);
       const presets = this.googleTilesLayer.getCameraPresetsForPose(this.activeGeoPose);
       const preset = presets[presetName] || presets.window;
       this._startCameraTween(preset.position, preset.target);
