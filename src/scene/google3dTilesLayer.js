@@ -39,6 +39,7 @@ export class Google3DTilesLayer {
     this.tileMaterials = new Set();
     this.currentGradingColor = new THREE.Color(0xffffff);
     this.attributionsBuffer = [];
+    this.maxAnisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy?.() || 4);
 
     this.dracoLoader = new DRACOLoader();
     this.dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
@@ -62,10 +63,11 @@ export class Google3DTilesLayer {
       new GoogleCloudAuthPlugin({
         apiToken: this.apiKey,
         autoRefreshToken: true,
-        useRecommendedSettings: true,
+        // Keep manual high-detail errorTarget rather than Google's conservative default (20)
+        useRecommendedSettings: false,
       })
     );
-    this.tiles.registerPlugin(new TileCompressionPlugin());
+    this.tiles.registerPlugin(new TileCompressionPlugin({ disableMipmaps: false }));
     this.tiles.registerPlugin(new TilesFadePlugin());
     this.tiles.registerPlugin(
       new GLTFExtensionsPlugin({
@@ -75,6 +77,14 @@ export class Google3DTilesLayer {
       })
     );
     this.tiles.registerPlugin(this.reorientationPlugin);
+
+    // Higher-sharpness LOD + larger cache/queues for desktop & iPad demos
+    const isCompact = (typeof window !== 'undefined' ? window.innerWidth : 1280) < 768;
+    this.tiles.errorTarget = isCompact ? 10 : 6;
+    this.tiles.lruCache.minSize = 900;
+    this.tiles.lruCache.maxSize = 1500;
+    this.tiles.downloadQueue.maxJobs = 12;
+    this.tiles.parseQueue.maxJobs = 6;
 
     // Marker & 43.6° N Sun-Azimuth Compass Ring anchored at the target condo suite
     this.markerGroup = this._buildSuiteMarkerGroup();
@@ -128,6 +138,13 @@ export class Google3DTilesLayer {
           if (!mat || !mat.color) continue;
           if (!mat.userData.baseTileColor) {
             mat.userData.baseTileColor = mat.color.clone();
+          }
+          if (mat.map) {
+            mat.map.generateMipmaps = true;
+            mat.map.minFilter = THREE.LinearMipmapLinearFilter;
+            mat.map.magFilter = THREE.LinearFilter;
+            mat.map.anisotropy = this.maxAnisotropy;
+            mat.map.needsUpdate = true;
           }
           mat.color.copy(mat.userData.baseTileColor).multiply(this.currentGradingColor);
           this.tileMaterials.add(mat);
@@ -231,10 +248,14 @@ export class Google3DTilesLayer {
    */
   setSolarGrading(timeOfDay = 0.44, season = 'summer') {
     const t = THREE.MathUtils.clamp(timeOfDay, 0, 1);
-    const nightFactor = 1.0 - THREE.MathUtils.smoothstep(t, 0.06, 0.56);
-    const duskFactor =
+    const rawNight = 1.0 - THREE.MathUtils.smoothstep(t, 0.06, 0.56);
+    const rawDusk =
       THREE.MathUtils.smoothstep(t, 0.12, 0.44) * (1.0 - THREE.MathUtils.smoothstep(t, 0.44, 0.88));
-    const dayFactor = THREE.MathUtils.smoothstep(t, 0.42, 1.0);
+    const rawDay = THREE.MathUtils.smoothstep(t, 0.42, 1.0);
+    const totalWeight = Math.max(0.001, rawNight + rawDusk + rawDay);
+    const nightFactor = rawNight / totalWeight;
+    const duskFactor = rawDusk / totalWeight;
+    const dayFactor = rawDay / totalWeight;
 
     const goldenTint = season === 'winter' ? 0xf2c298 : 0xffd5a6;
     this.currentGradingColor
@@ -264,6 +285,9 @@ export class Google3DTilesLayer {
 
   onResize() {
     if (this.disposed) return;
+    if (typeof window !== 'undefined') {
+      this.tiles.errorTarget = window.innerWidth < 768 ? 10 : 6;
+    }
     this.tiles.setResolutionFromRenderer(this.camera, this.renderer);
   }
 

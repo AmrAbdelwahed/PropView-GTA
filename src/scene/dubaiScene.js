@@ -195,7 +195,7 @@ export class DubaiWindowScene {
       this.controls.minDistance = 12;
       this.controls.maxDistance = 2400;
       if (this.skyDome) this.skyDome.scale.setScalar(20);
-      if (this.scene?.fog) this.scene.fog.density = 0.00018;
+      if (this.scene?.fog) this.scene.fog.density = 0.00011;
 
       const presets = this.googleTilesLayer.getCameraPresetsForPose(initialPose);
       this.camera.position.copy(presets.window.position);
