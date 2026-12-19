@@ -5,8 +5,45 @@ import assert from 'node:assert/strict';
 import { Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { computeSuiteViewPose, computeGtaSunVectorEnu } from '../src/scene/google3dTilesAdapter.js';
 import { Google3DTilesLayer } from '../src/scene/google3dTilesLayer.js';
+import { south, twin, slabY, rotation, maskTowers } from '../src/scene/absolute/site.js';
 
 const presets = pose => Google3DTilesLayer.prototype.getCameraPresetsForPose(pose);
+
+test('Absolute World uses the survey origin, geoid and west/up/north axes', async () => {
+  const manifest = JSON.parse(await readFile('public/data/gta_manifest.json','utf8'));
+  const listing = manifest.buildings.find(b=>b.id==='absolute-world-south');
+  for (const key in south) assert.equal(listing[key],south[key]);
+  assert.ok(twin.distanceTo(new Vector3(44.10,.87,49.36))<.01);
+  const layer = Object.create(Google3DTilesLayer.prototype);
+  layer.tiles = {};
+  layer.reorientationPlugin = {};
+  layer.setLocationPose(computeSuiteViewPose(listing));
+  assert.ok(Math.abs(layer.reorientationPlugin.height - 107.12)<.01);
+  assert.ok(Math.abs(slabY(57)+143.50-314.56)<.25);
+  assert.ok(Math.abs(slabY(51,false)+143.50-297.04)<.25);
+  for (const isSouth of [true,false]) {
+    for (let n=2;n<=(isSouth?56:50);n++) {
+      const rise = slabY(n+1,isSouth)-slabY(n,isSouth);
+      assert.ok(rise>2.9 && rise<3.8);
+      const turn = rotation(n+1,isSouth)-rotation(n,isSouth);
+      assert.ok(isSouth ? turn<0 : turn===4);
+    }
+  }
+});
+
+test('tile clipping chains and restores the existing LOD fade shader', () => {
+  const material = new MeshBasicMaterial();
+  const previous = shader=>{shader.uniforms.fadeIn={value:.75};};
+  material.onBeforeCompile = previous;
+  const undo = maskTowers(material);
+  const shader = {vertexShader:'#include <project_vertex>',fragmentShader:'#include <clipping_planes_fragment>',uniforms:{}};
+  material.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.fadeIn.value,.75);
+  assert.ok(shader.uniforms.twinOrigin.value.equals(twin));
+  assert.match(shader.fragmentShader,/discard/);
+  undo();
+  assert.equal(material.onBeforeCompile,previous);
+});
 
 test('Absolute World floor modules match at both detail levels and fit the asset budget', async () => {
   const dir = new URL('../public/models/absolute-world/',import.meta.url);

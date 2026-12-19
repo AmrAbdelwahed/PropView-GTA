@@ -1,40 +1,20 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { district } from './district.js';
+import { maskTowers, rotation, slabY, south, towers, twin } from './site.js';
+import { district, entrances } from './district.js';
 import sky from './sky.glsl?raw';
 import vertexShader from './architecture.vert?raw';
 import surfaces from './architecture.frag?raw';
 
-// Angles at changes in the rotation rate, including the roof at level 57.
-const turns = [
-  [1, -10],
-  [9, -2],
-  [10, 0],
-  [25, 45],
-  [26, 50],
-  [39, 154],
-  [40, 159],
-  [51, 192],
-  [52, 194],
-  [57, 199],
-];
-function angle(level) {
-  const index = turns.findIndex(([floor]) => floor >= level);
-  if (index === 0) return turns[0][1];
-  const [a, start] = turns[index - 1],
-    [b, end] = turns[index];
-  return start + ((end - start) * (level - a)) / (b - a);
-}
-
-const sun = new THREE.Vector3(-0.8, 0.93, 0.33).normalize();
-function buildScene(scene, model, panorama, canopy, compact) {
+const sun = new THREE.Vector3(0.8, 0.93, -0.33).normalize();
+function buildScene(scene, model, panorama, compact) {
   panorama.wrapS = THREE.RepeatWrapping;
   panorama.generateMipmaps = false;
   panorama.minFilter = THREE.LinearFilter;
   const uniforms = { panorama: { value: panorama }, sun: { value: sun } };
   const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(3200, 48, 24),
+    new THREE.SphereGeometry(13000, 48, 24),
     new THREE.ShaderMaterial({
       uniforms,
       side: THREE.BackSide,
@@ -54,7 +34,7 @@ function buildScene(scene, model, panorama, canopy, compact) {
   scene.add(dome);
   const lamp = new THREE.DirectionalLight();
   lamp.castShadow = true;
-  lamp.target.position.set(-25, 68, -8);
+  lamp.target.position.copy(twin).multiplyScalar(0.5).setY(76);
   lamp.position.copy(lamp.target.position).addScaledVector(sun, 315);
   Object.assign(lamp.shadow.camera, { left: -132, right: 132, top: 132, bottom: -132, near: 20, far: 570 });
   lamp.shadow.camera.updateProjectionMatrix();
@@ -67,7 +47,7 @@ function buildScene(scene, model, panorama, canopy, compact) {
     radius: 1.25,
   });
   scene.add(lamp, lamp.target);
-  scene.fog = new THREE.FogExp2(0xdad8d2, 0.00165);
+  scene.fog = new THREE.FogExp2(0xdad8d2, 0.00024);
 
   const material = (options) =>
     new THREE.ShaderMaterial({
@@ -81,12 +61,9 @@ function buildScene(scene, model, panorama, canopy, compact) {
   const glass = material({ transparent: true, depthWrite: false });
   const geometry = (name) => model.getObjectByName(name).geometry;
   const tiers = [];
-  for (const south of [true, false]) {
-    const x = south ? 0 : -66,
-      z = south ? 0 : -26,
-      floors = south ? 56 : 50;
-    const scale = south ? 1 : 0.92;
-    const height = south ? 3.06 : 3.01;
+  for (const { center, floors, roof: roofY } of towers) {
+    const { x, z } = center;
+    const isSouth = center === towers[0].center;
     const matrix = new THREE.Matrix4();
     const tower = { x, z, bounds: [], parts: [] };
     tiers.push(tower);
@@ -99,10 +76,11 @@ function buildScene(scene, model, panorama, canopy, compact) {
       );
       for (let i = 0; i < mesh.count; i++) {
         const level = roof ? floors + 1 : i + 2;
-        const rotation = south ? angle(level) : (level - 1) * 4 - 48;
-        matrix.makeRotationY(THREE.MathUtils.degToRad(rotation));
-        matrix.scale(new THREE.Vector3(scale, height / 3.06, scale));
-        matrix.setPosition(x, 4 + (level - 2) * height, z);
+        const y = slabY(level, isSouth);
+        const sy = roof ? (roofY - y) / 6.25 : (slabY(level + 1, isSouth) - y) / 3.06;
+        matrix.makeRotationY(THREE.MathUtils.degToRad(rotation(level, isSouth)));
+        matrix.scale(new THREE.Vector3(0.9, sy, 1.01));
+        matrix.setPosition(x, y, z);
         mesh.setMatrixAt(i, matrix);
         if (name === 'Distant') {
           const bounds = new THREE.Box3(
@@ -121,11 +99,17 @@ function buildScene(scene, model, panorama, canopy, compact) {
       }
     }
   }
-  district(scene, material({ defines: { DISTRICT: 1 } }), canopy);
+  const siteMaterial = material({ defines: { DISTRICT: 1 } });
+  entrances(scene, siteMaterial);
+  const addDistrict = (canopy) => {
+    scene.fog.density = 0.00165;
+    district(scene, siteMaterial, canopy);
+    lamp.shadow.needsUpdate = true;
+  };
   const frustum = new THREE.Frustum();
   const projection = new THREE.Matrix4();
   let previousShadowPass = false;
-  return (camera) => {
+  const updateDetail = (camera) => {
     dome.position.copy(camera.position);
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(
@@ -158,34 +142,49 @@ function buildScene(scene, model, panorama, canopy, compact) {
       }
     }
   };
+  return { updateDetail, addDistrict };
 }
 
-export async function openTower(renderer, floor, signal) {
+export async function openTower(host, floor, signal, onContext) {
+  const { renderer } = host;
   const base = import.meta.env.BASE_URL + 'models/absolute-world/';
-  const [model, panorama, canopy] = await Promise.all([
+  const [model, panorama] = await Promise.all([
     new GLTFLoader().loadAsync(base + 'floor.glb').then((result) => result.scene),
     new THREE.TextureLoader().loadAsync(base + 'sky.webp'),
-    new THREE.TextureLoader().loadAsync(base + 'canopy.webp'),
   ]);
   if (signal.aborted) return;
 
   const scene = new THREE.Scene();
   const canvas = renderer.domElement;
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 4200);
-  const updateDetail = buildScene(scene, model, panorama, canopy, canvas.clientWidth < 768);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.85, 15000);
+  const { updateDetail, addDistrict } = buildScene(scene, model, panorama, canvas.clientWidth < 768);
+  let map, refineTimer, frame, preset;
+  async function fallback() {
+    map = null;
+    onContext(false);
+    const canopy = await new THREE.TextureLoader().loadAsync(base + 'canopy.webp').catch(() => null);
+    if (signal.aborted) return;
+    addDistrict(canopy);
+    requestDraw();
+  }
+  map = host.useTowerMap({ scene, camera, origin: south, mask: maskTowers }, requestDraw, fallback, signal);
+  if (map) onContext(true);
+  else await fallback();
+  if (signal.aborted) return;
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
   controls.minPolarAngle = 1.02;
   controls.rotateSpeed = 0.55;
-  let frame, preset;
   function draw() {
     frame = undefined;
     // Stay outside the neighbouring tower when orbiting the south façade.
-    if (preset !== 'towers' && Math.hypot(camera.position.x + 66, camera.position.z + 26) < 24) {
+    if (preset !== 'towers' && Math.hypot(camera.position.x - twin.x, camera.position.z - twin.z) < 24) {
       camera.position.sub(controls.target).setLength(45).add(controls.target);
     }
     camera.position.y = Math.max(camera.position.y, 2);
     camera.lookAt(controls.target);
+    map?.update();
+    if (map?.fading) requestDraw();
     updateDetail(camera);
     // Share the map's context without changing its shadow or tone mapping policy.
     const shadows = renderer.shadowMap.enabled;
@@ -197,7 +196,7 @@ export async function openTower(renderer, floor, signal) {
     }
   }
   function requestDraw() {
-    if (!frame && !signal.aborted) frame = requestAnimationFrame(draw);
+    if (!frame && !signal.aborted && !document.hidden) frame = requestAnimationFrame(draw);
   }
   function resize() {
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
@@ -212,20 +211,19 @@ export async function openTower(renderer, floor, signal) {
     const wide = name === 'towers',
       street = name === 'street';
     const overviewHeight = canvas.clientWidth < 360 ? 106 : 94;
-    const height = wide ? overviewHeight : street ? 11 : 4 + (floor - 2) * 3.06 + 1.5;
-    controls.target.set(wide ? -33 : 0, height, wide ? -13 : 0);
+    const height = wide ? overviewHeight : street ? 12 : slabY(floor) + 1.5;
+    controls.target.set(wide ? twin.x / 2 : 0, height, wide ? twin.z / 2 : 0);
     controls.minDistance = wide ? 105 : 29;
     controls.maxDistance = wide ? 425 : 180;
     controls.maxPolarAngle = street ? 2.06 : wide ? 1.81 : 1.89;
     const overviewDistance = canvas.clientWidth < 360 ? 425 : canvas.clientWidth < 851 ? 399 : 343;
-    const distance = wide ? overviewDistance : street ? 43 : 51;
-    camera.position
-      .copy(controls.target)
-      .add(
-        new THREE.Vector3(wide ? -0.23 : street ? -0.18 : -0.79, wide ? -0.15 : street ? -0.21 : 0.18, 1)
-          .normalize()
-          .multiplyScalar(distance),
-      );
+    const distance = wide ? overviewDistance : street ? 40 : 48;
+    const direction = wide
+      ? new THREE.Vector3(0.71, 0.034, -0.71)
+      : street
+        ? new THREE.Vector3(0.84, -0.22, -0.54)
+        : new THREE.Vector3(0.49, 0.12, -0.87);
+    camera.position.copy(controls.target).add(direction.normalize().multiplyScalar(distance));
     controls.update();
     requestDraw();
   }
@@ -256,7 +254,18 @@ export async function openTower(renderer, floor, signal) {
     },
     { signal },
   );
-  controls.addEventListener('change', requestDraw);
+  controls.addEventListener('change', () => {
+    if (map && !map.disposed) {
+      map.setMoving(true);
+      clearTimeout(refineTimer);
+      refineTimer = setTimeout(() => {
+        map?.setMoving(false);
+        requestDraw();
+      }, 240);
+    }
+    requestDraw();
+  });
+  document.addEventListener('visibilitychange', requestDraw, { signal });
   window.addEventListener(
     'resize',
     () => {
@@ -278,6 +287,7 @@ export async function openTower(renderer, floor, signal) {
   signal.addEventListener(
     'abort',
     () => {
+      clearTimeout(refineTimer);
       cancelAnimationFrame(frame);
       controls.dispose();
       canvas.style.touchAction = 'none';

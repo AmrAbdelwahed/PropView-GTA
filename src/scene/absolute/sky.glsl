@@ -2,7 +2,7 @@
 uniform sampler2D panorama;
 uniform vec3 sun;
 vec3 sky(vec3 ray) {
-  float u = atan(ray.x, ray.z) / 6.2831853 + .782;
+  float u = atan(ray.x, ray.z) / 6.2831853 + .282;
   float v = .5 + asin(clamp(ray.y, -1., 1.)) / 3.14159265;
   // Ignore the discontinuous derivative where atan wraps behind the camera.
   vec3 clouds = textureLod(panorama, vec2(u, v), 0.).rgb;

@@ -62,7 +62,7 @@ export class Google3DTilesLayer {
 
     const latRad = (initialPose.lat ?? 43.5939) * DEG2RAD;
     const lonRad = (initialPose.lng ?? -79.6352) * DEG2RAD;
-    const baseHeight = Math.max(0, (initialPose.groundElevationM ?? 158) + GTA_GEOID_OFFSET_M);
+    const baseHeight = (initialPose.groundElevationM ?? 158) + (initialPose.geoidOffsetM ?? GTA_GEOID_OFFSET_M);
 
     this.tiles = new TilesRenderer();
     this.tiles.setCamera(this.camera);
@@ -158,6 +158,7 @@ export class Google3DTilesLayer {
           if (!mat?.color || this.materialColors.has(mat)) continue;
           const original = mat.color.clone();
           this.materialColors.set(mat, original);
+          if (this.overlay) this.overlay.restore.set(mat, this.overlay.mask(mat));
           mat.color.multiply(this.tint);
           if (mat.isMeshBasicMaterial) mat.toneMapped = false;
           if (mat.map && !mat.map.isCompressedTexture) {
@@ -172,7 +173,11 @@ export class Google3DTilesLayer {
     };
     this._onDisposeModel = ({ scene }) => {
       scene?.traverse(obj => {
-        if (obj.isMesh) for (const mat of [obj.material].flat()) this.materialColors.delete(mat);
+        if (!obj.isMesh) return;
+        for (const mat of [obj.material].flat()) {
+          this.overlay?.restore.delete(mat);
+          this.materialColors.delete(mat);
+        }
       });
     };
 
@@ -223,7 +228,7 @@ export class Google3DTilesLayer {
 
     const latRad = (pose.lat ?? 43.5939) * DEG2RAD;
     const lonRad = (pose.lng ?? -79.6352) * DEG2RAD;
-    const baseHeight = Math.max(0, (pose.groundElevationM ?? 158) + GTA_GEOID_OFFSET_M);
+    const baseHeight = (pose.groundElevationM ?? 158) + (pose.geoidOffsetM ?? GTA_GEOID_OFFSET_M);
 
     this.reorientationPlugin.lat = latRad;
     this.reorientationPlugin.lon = lonRad;
@@ -237,6 +242,35 @@ export class Google3DTilesLayer {
     if (this.markerGroup) {
       this.markerGroup.position.set(0, suiteY, 0);
     }
+  }
+
+  // Lend the live session and its tile cache to the detail viewer. Only
+  // one camera participates in tile traversal and screen-error selection.
+  attachOverlay({scene, camera, origin, mask}) {
+    this.overlay = {camera:this.camera, pose:this.pose, restore:new Map(), mask};
+    for (const mat of this.materialColors.keys()) this.overlay.restore.set(mat, mask(mat));
+    this.switchCamera(camera);
+    this.setLocationPose(origin);
+    this.setSolarGrading(.92);
+    scene.add(this.tiles.group);
+  }
+
+  switchCamera(camera) {
+    this.tiles.deleteCamera(this.camera);
+    this.camera = camera;
+    this.tiles.setCamera(camera);
+    this.onResize();
+    this.setMoving(false);
+  }
+
+  releaseOverlay() {
+    if (!this.overlay) return;
+    const {camera, pose, restore} = this.overlay;
+    this.overlay = null;
+    for (const undo of restore.values()) undo();
+    this.scene.add(this.tiles.group);
+    this.switchCamera(camera);
+    this.setLocationPose(pose);
   }
 
   setVantageMode(presetName = 'window') {
@@ -335,6 +369,7 @@ export class Google3DTilesLayer {
 
   dispose() {
     if (this.disposed) return;
+    this.releaseOverlay();
     this.disposed = true;
     for (const [type, listener] of Object.entries(this.events)) this.tiles.removeEventListener(type, listener);
     this.materialColors.clear();

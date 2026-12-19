@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { makeFixture } from './tiles.mjs';
 
 export async function checkTower({ page, url, tiles, snapshot, click, draws }) {
   const ready = () => page.waitForSelector('#tower-tools:not([hidden])', { timeout: 15000 });
@@ -43,23 +44,29 @@ export async function checkTower({ page, url, tiles, snapshot, click, draws }) {
   };
   await page.goto(url + '?tour=sq1-3804&view=building');
   await ready();
-  assert.equal(modelFiles().length, 3);
-  assert.ok(!requests.some((path) => /root\.json|\.mp4/.test(path)));
-  assert.equal(await page.isVisible('#map-info'), false);
-  assert.match(await page.textContent('#balcony-source'), /Illustrative model/);
-  await snapshot('twins');
+  if (tiles) await page.waitForSelector('#scene-status[data-state=live]');
+  assert.equal(modelFiles().length, tiles ? 2 : 3);
+  assert.ok(!requests.some((path) => path.endsWith('.mp4')));
+  assert.equal(requests.filter((path) => path.endsWith('root.json')).length, tiles ? 1 : 0);
+  assert.equal(await page.isVisible('#map-info'), tiles);
+  assert.match(await page.textContent('#balcony-source'), tiles ? /PropView/ : /Illustrative model/);
+  if (tiles) assert.match(await page.innerText('#tiles-attribution'), /Google Maps · Local test scene/);
+  await snapshot(tiles ? 'hybrid' : 'twins');
+  const cropRoof = () => page.screenshot({ clip: { x: 430, y: 110, width: 570, height: 325 } });
+  const masked = tiles && (await cropRoof());
+  await page.waitForTimeout(400);
   const still = await draws();
   await page.waitForTimeout(450);
   assert.equal(await draws(), still, 'Tower must sleep while idle');
   const overview = await measure('ArrowRight');
   await view('facade');
   await page.waitForTimeout(250);
-  await snapshot('facade');
+  await snapshot(tiles ? 'hybrid-facade' : 'facade');
   const near = await measure('+');
   assert.ok(near.triangles < overview.triangles, 'Close view should cull offscreen floors');
   console.log('Tower draw calls and triangles per interaction', { overview, near });
   await view('street');
-  await snapshot('street');
+  await snapshot(tiles ? 'hybrid-street' : 'street');
   const prior = await draws();
   await page.mouse.move(620, 415);
   await page.mouse.down();
@@ -83,7 +90,7 @@ export async function checkTower({ page, url, tiles, snapshot, click, draws }) {
         }),
     );
     assert.ok(fits, 'Controls must fit ' + width + 'x' + height);
-    await snapshot('twins-' + width);
+    await snapshot((tiles ? 'hybrid-' : 'twins-') + width);
   }
   await mode('actual');
   await page.waitForSelector('#capture-tools');
@@ -99,12 +106,14 @@ export async function checkTower({ page, url, tiles, snapshot, click, draws }) {
   // The first frame after a shadow pass must align the slabs and railings
   // exactly as they appear when returning to the same view after culling.
   const crop = () => page.screenshot({ clip: { x: 42, y: 190, width: 300, height: 500 } });
-  await snapshot('suite-2409');
+  await snapshot(tiles ? 'hybrid-2409' : 'suite-2409');
   const first = await crop();
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', {
-    type, touchPoints: x ? [{ x, y: 420 }] : [],
-  });
+  const touch = (type, x) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: x ? [{ x, y: 420 }] : [],
+    });
   await touch('touchStart', 130);
   await touch('touchMove', 230);
   await touch('touchEnd');
@@ -142,6 +151,20 @@ export async function checkTower({ page, url, tiles, snapshot, click, draws }) {
     await page.waitForTimeout(650);
     assert.equal(await page.isVisible('#tower-tools'), false);
     assert.ok(await page.isVisible('#cam-aerial'));
+    assert.equal(
+      requests.filter((path) => path.endsWith('root.json')).length,
+      1,
+      'Map session should be reused',
+    );
+    // Repeat against an independently rendered control, without either
+    // placeholder. The roofs and neighbouring buildings should be identical.
+    const control = await makeFixture(page, false);
+    await page.route('**/fixture.gltf*', (route) => route.fulfill({ json: control.gltf }), { times: 1 });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(url + '?tour=sq1-3804&view=building');
+    await ready();
+    await page.waitForSelector('#scene-status[data-state=live]');
+    assert.ok(masked.equals(await cropRoof()), 'Original tile geometry should not leak through the towers');
   }
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   console.log('Tower routing, idle, zoom, orbit, layout, switching and cleanup passed');

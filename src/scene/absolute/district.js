@@ -1,4 +1,69 @@
 import * as THREE from 'three';
+import { towers, rotation, slabY } from './site.js';
+
+// A short plinth fills the area under each clipped tower and extends below
+// grade to close the seam with sloping terrain. No site-wide replacement plane.
+export function entrances(scene, material) {
+  const blocks = [];
+  const stone = [0.79, 0.77, 0.72],
+    trim = [0.26, 0.28, 0.29],
+    windows = [2.71, 0.72, 0.73];
+  const piers = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 80), material, 4);
+  const m = new THREE.Matrix4();
+  for (const [i, { center }] of towers.entries()) {
+    const yaw = THREE.MathUtils.degToRad(rotation(2, i === 0));
+    const lobbyHeight = slabY(2, i === 0) - center.y;
+    function pier(index, rx, rz, base, height, color) {
+      m.makeRotationY(yaw).scale(new THREE.Vector3(rx, height, rz));
+      m.setPosition(center.x, center.y + base + height / 2, center.z);
+      piers.setMatrixAt(i * 2 + index, m);
+      piers.setColorAt(i * 2 + index, new THREE.Color(...color));
+    }
+    pier(0, 24.2, 24.2, -4, 4.12, [4, 0, 0]);
+    pier(1, 17.8, 12.7, 0, lobbyHeight, windows);
+    function box(dx, y, dz, w, h, d, color) {
+      const p = new THREE.Vector3(dx, y + h / 2, dz)
+        .applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw)
+        .add(center);
+      blocks.push([
+        m
+          .makeRotationY(yaw)
+          .scale(new THREE.Vector3(w, h, d))
+          .setPosition(p)
+          .clone(),
+        color,
+      ]);
+    }
+    box(0, 0, 12, 10, 3.55, 4, windows);
+    box(0, 3.54, 14, 15, 0.36, 10, stone);
+    box(0, 3.87, 14, 15, 0.08, 10, trim);
+    box(0, 3.61, 19, 15, 0.13, 0.04, trim);
+    for (let i = -7; i <= 7; i++) {
+      box(i, 3.51, 16, 0.95, 0.04, 5.9, [0.58, 0.39, 0.24]);
+      box(i, 3.48, 18, 0.21, 0.03, 0.21, [1, 0.94, 0.72]);
+    }
+    for (const sign of [-1, 1]) {
+      box(sign * 2, 0, 14.06, 0.12, 3.56, 0.13, trim);
+      box(sign * 0.16, 0, 14.06, 0.08, 3.56, 0.13, trim);
+      box(sign * 0.32, 0.8, 14.21, 0.05, 1.32, 0.05, stone);
+      for (let j = 0; j < 4; j++) {
+        box(sign * 4.7, 0, 15 + j * 1.22, 0.17, 0.73, 0.17, trim);
+        box(sign * 4.7, 0.61, 15 + j * 1.22, 0.18, 0.064, 0.18, stone);
+      }
+      box(sign * 6.6, 0, 18, 0.36, 3.6, 0.36, trim);
+    }
+  }
+
+  const entries = new THREE.InstancedMesh(new THREE.BoxGeometry(), material, blocks.length);
+  blocks.forEach(([matrix, color], i) => {
+    entries.setMatrixAt(i, matrix);
+    entries.setColorAt(i, new THREE.Color(...color));
+  });
+  for (const mesh of [piers, entries]) {
+    mesh.receiveShadow = mesh.castShadow = true;
+    scene.add(mesh);
+  }
+}
 
 // A small, deterministic setting for scale. No map imagery or tile geometry.
 export function district(scene, material, map) {
@@ -10,42 +75,12 @@ export function district(scene, material, map) {
   const stone = [0.79, 0.77, 0.72],
     trim = [0.26, 0.28, 0.29],
     windows = [2.71, 0.72, 0.73];
-  const plant = [0.23, 0.34, 0.16];
   box(0, -1, 0, 5000, 1, 5000, [3, 0, 0]);
 
-  // A glazed lobby, projecting canopy, columns and low planters at each entry.
-  for (const [x, z] of [
-    [0, 0],
-    [-66, -26],
-  ]) {
-    box(x, 0, z, 31, 3.68, 20, windows);
-    box(x, 0, z + 12, 10, 3.55, 4, windows);
-    box(x, 3.54, z + 14, 15, 0.36, 10, stone);
-    box(x, 3.87, z + 14, 15, 0.08, 10, trim);
-    box(x, 3.61, z + 19, 15, 0.13, 0.04, trim);
-    for (let i = -7; i <= 7; i++) {
-      box(x + i, 3.51, z + 16, 0.95, 0.04, 5.9, [0.58, 0.39, 0.24]);
-      box(x + i, 3.48, z + 18, 0.21, 0.03, 0.21, [1, 0.94, 0.72]);
-    }
-    for (const sign of [-1, 1]) {
-      box(x + sign * 2, 0, z + 14.06, 0.12, 3.56, 0.13, trim);
-      box(x + sign * 0.16, 0, z + 14.06, 0.08, 3.56, 0.13, trim);
-      box(x + sign * 0.32, 0.8, z + 14.21, 0.05, 1.32, 0.05, stone);
-      for (let j = 0; j < 4; j++) {
-        box(x + sign * 4.7, 0, z + 15 + j * 1.22, 0.17, 0.73, 0.17, trim);
-        box(x + sign * 4.7, 0.61, z + 15 + j * 1.22, 0.18, 0.064, 0.18, stone);
-      }
-      box(x + sign * 6.6, 0, z + 18, 0.36, 3.6, 0.36, trim);
-      box(x + sign * 14, 0.0, z + 21, 13, 0.55, 4, stone);
-      box(x + sign * 14, 0.55, z + 21, 12.7, 0.58, 3.7, plant);
-      for (const i of [11, 17]) trees.push([x + sign * i, z + 21, 6 + random() * 4]);
-      for (let i = 0; i < 5; i++) box(x + sign * (5 + i * 2.5), 0, z + 10, 0.28, 4, 0.34, stone);
-    }
-  }
   // Boulevards, crosswalks, light poles and parked cars.
-  for (const z of [-49, 49]) {
-    for (let x = -95; x < 38; x += 13) {
-      if (x === -4 || x === -69) continue;
+  for (const z of [-43, 93]) {
+    for (let x = -40; x < 90; x += 13) {
+      if (x === 38 || x === -1) continue;
       const side = Math.sign(z);
       trees.push([x, z - side * 14, 6 + random() * 7]);
       box(x, 0, z - side * 11, 0.16, 7, 0.16, trim);
@@ -55,14 +90,14 @@ export function district(scene, material, map) {
       box(x - 0.1, 0.78, z - side * 8, 2.85, 0.6, 1.79, [0.13, 0.18, 0.21]);
       box(x - 0.1, 1.38, z - side * 8, 2.86, 0.08, 1.8, stone);
     }
-    for (const x of [-98, 26]) {
+    for (const x of [-40, 84]) {
       for (let i = -9; i < 10; i++) box(x, 0.008, z + i, 3, 0.01, 0.44, stone);
     }
   }
   for (let i = 0; i < 2250; i++) {
     const x = random() * 900 - 450,
       z = random() * 900 - 450;
-    if (Math.abs(x + 36) > 94 || Math.abs(z) > 66) trees.push([x, z, 5 + random() * 11]);
+    if (Math.abs(x - 22) > 94 || Math.abs(z - 25) > 85) trees.push([x, z, 5 + random() * 11]);
   }
   // Distant block silhouettes with setbacks, mechanical floors and window grids.
   for (let i = -16; i <= 16; i++) {
@@ -89,6 +124,7 @@ export function district(scene, material, map) {
   buildings.castShadow = buildings.receiveShadow = true;
   scene.add(buildings);
 
+  if (!map) return;
   map.colorSpace = THREE.SRGBColorSpace;
   const leaves = new THREE.MeshBasicMaterial({
     map,

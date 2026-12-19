@@ -1570,7 +1570,8 @@ body.is-unbranded-mls.is-admin-mode .admin-only {
 
 body[data-balcony] :is(.hud-left-stack, #property-drawer, .control-divider, .unbranded-banner, #app-toast),
 body[data-balcony="actual"] :is(.hud-bottombar, #map-info),
-body[data-balcony="building"] :is(.hud-bottombar, #map-info),
+body[data-balcony="building"] .hud-bottombar,
+body[data-balcony="building"] #balcony-viewer:not([data-map="tiles"]) #map-info,
 body[data-balcony="explore"] .lighting-group,
 body[data-balcony="sun"] .camera-group,
 body:not([data-balcony="sun"]) #sun-direction {

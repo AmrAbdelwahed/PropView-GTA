@@ -74,9 +74,17 @@ vec4 facade(vec3 N, vec3 V, vec3 light, float noise) {
 #else
 vec4 district(vec3 N, vec3 V, vec3 light, float noise) {
   vec3 result = (finish + .026*noise) * light;
-  if (finish.r > 2.95) {
+  if (finish.r > 3.5) {
+    // Pavers only inside the two small aprons. Fade to a darker stone curb.
+    vec2 path = point.xz * vec2(1.,2.);
+    path.x += .5*floor(path.y);
+    float joint = max(seam(path.x,.012),seam(path.y,.024));
+    float edge = smoothstep(.91,.99,length(local.xz));
+    vec3 stone = vec3(.60,.585,.56) + .046*noise + .06*hash(floor(path));
+    result = stone * light * (1.-.13*joint-.28*edge);
+  } else if (finish.r > 2.95) {
     vec2 p = point.xz;
-    vec2 road = abs(p - vec2(-36.,0.)) - vec2(77.,49.);
+    vec2 road = abs(p - vec2(22.,25.)) - vec2(77.,68.);
     vec2 distances = abs(road);
     bool horizontal = distances.y < distances.x;
     float across = horizontal ? road.y : road.x;
@@ -101,7 +109,7 @@ vec4 district(vec3 N, vec3 V, vec3 light, float noise) {
     vec3 glass = mix(vec3(.10,.15,.19)+.17*pane, reflection(reflect(-V,N)),.34);
     float frame = max(seam(u,.068),seam(v,.12));
     float structure = max(frame,.48*seam(u/5.,.18));
-    if (point.y<4.1 && abs(point.x+33.)<60. && abs(point.z)<45.) {
+    if (point.y<7.6 && abs(point.x-22.)<46. && abs(point.z-25.)<50.) {
       // Lobby glazing with vertical fins and a recessed, warmly lit ceiling.
       float inside = point.y + .9*V.y;
       float fin = seam(u + V.x*.74,.19);

@@ -2,7 +2,7 @@
 import { Matrix4, Vector3, MathUtils } from 'three';
 import { WGS84_ELLIPSOID } from '3d-tiles-renderer/three';
 
-export async function makeFixture(page) {
+export async function makeFixture(page, includeTwins = true) {
   const map = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 512;
@@ -55,6 +55,13 @@ export async function makeFixture(page) {
   tower(-315, -103, 219, 24, .4);
   tower(-405, 86, 194, 30, -.35);
   tower(-478, -14, 124, 25, .25);
+  tower(-155,165,98,17,.2);
+  if (includeTwins) {
+    // Deliberately taller than the detailed models. Either rectangle
+    // showing through the glass or above a crown indicates mask leakage.
+    tower(0,0,185,16,0);
+    tower(44.098,49.365,166,16,0);
+  }
   quad([-4000,0,-3000],[-4000,0,3000],[1000,0,3000],[1000,0,-3000],0,0);
   const data = new Float32Array([...points, ...uv]);
   const gltf = {
@@ -69,7 +76,7 @@ export async function makeFixture(page) {
     materials:[{doubleSided:true,extensions:{KHR_materials_unlit:{}},pbrMetallicRoughness:{baseColorTexture:{index:0}}}],
     textures:[{source:0}], images:[{uri:map}]
   };
-  const transform = WGS84_ELLIPSOID.getObjectFrame(MathUtils.degToRad(43.5939), MathUtils.degToRad(-79.6352), 126, 0, 0, 0, new Matrix4());
+  const transform = WGS84_ELLIPSOID.getObjectFrame(MathUtils.degToRad(43.5944921), MathUtils.degToRad(-79.6351685), 107.12, 0, 0, 0, new Matrix4());
   const root = {asset:{version:'1.1',gltfUpAxis:'Z'}, geometricError:100,
     root:{transform:transform.toArray(),boundingVolume:{sphere:[0,0,0,6000]},geometricError:0,refine:'REPLACE',content:{uri:'fixture.gltf?session=local'}}};
   return {root,gltf};

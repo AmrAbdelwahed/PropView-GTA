@@ -12,7 +12,8 @@ void main() {
   point = worldPosition.xyz;
   local = position;
   profile = uv;
-  face = normalize(mat3(transform) * normal);
+  mat3 basis = mat3(transform);
+  face = normalize(basis * (normal / vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]))));
   #ifdef DISTRICT
     finish = instanceColor;
   #endif

@@ -536,6 +536,7 @@ async function initApp() {
   function closeTower() {
     tower?.abort();
     tower = null;
+    delete balconyViewer.dataset.map;
     towerTools.hidden = towerMessage.hidden = true;
   }
 
@@ -551,7 +552,10 @@ async function initApp() {
     try {
       const {openTower} = await import('./scene/absolute/viewer.js');
       if (signal.aborted) return;
-      await openTower(scene.renderer, activeUnit.floor, signal);
+      await openTower(scene, activeUnit.floor, signal, live => {
+        balconyViewer.dataset.map = live ? 'tiles' : 'preview';
+        source.textContent = live ? 'Illustrative towers by PropView' : 'Illustrative model · Setting estimated';
+      });
       if (signal.aborted) return;
       towerMessage.hidden = true;
       towerTools.hidden = false;

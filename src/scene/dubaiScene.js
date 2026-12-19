@@ -58,6 +58,7 @@ export class DubaiWindowScene {
     this.motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     this._animate = this._animate.bind(this);
     this.invalidate = () => {
+      if (this.towerDraw) return this.towerDraw();
       if (!this._raf && !document.hidden && !this.photoActive) this._raf = requestAnimationFrame(this._animate);
     };
 
@@ -158,6 +159,7 @@ export class DubaiWindowScene {
       lat: building?.lat,
       lng: building?.lng,
       groundElevationM: building?.groundElevationM,
+      geoidOffsetM: building?.geoidOffsetM,
       label: building?.shortName || building?.name,
       floor: building?.defaultFloor ?? building?.units?.[0]?.floor ?? 38,
       exposure: building?.defaultExposure ?? 'SE',
@@ -222,7 +224,7 @@ export class DubaiWindowScene {
 
   _syncLoadTimeout() {
     clearTimeout(this.loadTimeout);
-    if (this.status === 'loading' && !this.photoActive) {
+    if (this.status === 'loading' && (!this.photoActive || this.towerDraw)) {
       this.loadTimeout = setTimeout(() => this._showPreview('Generated preview · Map timed out'), 30000);
     }
   }
@@ -240,8 +242,25 @@ export class DubaiWindowScene {
     }
   }
 
+  useTowerMap(options, draw, fallback, signal) {
+    const layer = this.googleTilesLayer;
+    if (!layer) return;
+    clearTimeout(this.refineTimer);
+    this.towerDraw = draw;
+    this.towerFallback = fallback;
+    this._syncLoadTimeout();
+    signal.addEventListener('abort', () => {
+      this.towerDraw = this.towerFallback = null;
+      layer.releaseOverlay();
+      this._syncLoadTimeout();
+    }, {once:true});
+    layer.attachOverlay(options);
+    return layer;
+  }
+
   _showPreview(message) {
     this._disposeGoogleTiles();
+    this.towerFallback?.();
     this._setStatus('preview', message);
     this._rebuildWorldForManifest(this.manifest);
     this._updateTraffic(0);
@@ -1462,6 +1481,7 @@ export class DubaiWindowScene {
         lat: unitOverride?.lat ?? b.lat,
         lng: unitOverride?.lng ?? b.lng,
         groundElevationM: unitOverride?.groundElevationM ?? b.groundElevationM,
+        geoidOffsetM: b.geoidOffsetM,
         label: b.shortName || b.name,
         floor: unitOverride?.floor ?? b.defaultFloor ?? b.units?.[0]?.floor ?? 38,
         balcony: unitOverride?.balcony,

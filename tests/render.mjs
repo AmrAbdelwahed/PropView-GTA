@@ -148,6 +148,12 @@ try {
       await checkTower({ page, url, tiles, snapshot, click, draws });
       if (tiles) {
         fail = true;
+        await page.goto(url+'?tour=sq1-3804&view=building');
+        await page.waitForSelector('#balcony-viewer[data-map=preview] #tower-tools:not([hidden])');
+        assert.ok(!await page.isVisible('#tiles-attribution'));
+        await click('[data-tower-view=street]');
+        await page.keyboard.press('Escape');
+        assert.ok(await page.isVisible('#open-tower'));
         await page.goto(url+'?admin=1');
         await status('preview');
         assert.match(await page.textContent('#scene-status'),/unavailable/);

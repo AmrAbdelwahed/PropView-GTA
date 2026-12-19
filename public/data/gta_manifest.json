@@ -3,7 +3,7 @@
   "project": {
     "title": "PropView GTA — Mississauga & Toronto",
     "subtitle": "PropTx-Compliant 3D Balcony Sun-View & AI Walkthrough Showcase",
-    "coordinates": "43.5939° N · 79.6352° W · SQUARE ONE → TORONTO HARBOUR",
+    "coordinates": "43.5945° N · 79.6352° W · SQUARE ONE → TORONTO HARBOUR",
     "sourcePhoto": "/media/photos/gta-window-source.jpg",
     "modelAttribution": "3D Solar Corridor + Photo-Locked Walkthrough + PropTx/RECO Engine",
     "brokerage": {
@@ -16,8 +16,8 @@
   "spatialEstimates": [
     {
       "feature": "Absolute World ('Marilyn Monroe') Twisting Twin Towers",
-      "method": "209° continuous helical floor-plate rotation across 56 & 50 tiers",
-      "estimate": "3.05 m Ontario residential slab-to-slab pitch; continuous elliptical wrap-around glass balconies."
+      "method": "Balcony profiles fitted to the City of Mississauga’s 2025 LiDAR",
+      "estimate": "Opposing twists with approximately 2.95 m typical slab spacing and taller penthouse levels."
     },
     {
       "feature": "Hurontario St & Hazel McCallion LRT Transit Corridor",
@@ -46,9 +46,10 @@
     {
       "id": "absolute-world-south",
       "neighbourhoodKey": "square-one",
-      "lat": 43.5939,
-      "lng": -79.6352,
-      "groundElevationM": 158,
+      "lat": 43.5944921,
+      "lng": -79.6351685,
+      "groundElevationM": 143.5,
+      "geoidOffsetM": -36.38,
       "defaultFloor": 46,
       "defaultExposure": "E",
       "name": "Absolute World — Square One South Tower",
