@@ -60,8 +60,10 @@
           <p class="brand-subtitle" id="project-subtitle">
             Click any condo tower to inspect 43.6° N balcony sun-views, iGUIDE floor plans, 16:9 MLS tours &amp; 9:16 Reels
           </p>
-          <span id="scene-status" role="status"></span>
-          <div id="tiles-attribution" class="tiles-attribution" hidden></div>
+          <div id="map-info">
+            <span id="scene-status" role="status"></span>
+            <div id="tiles-attribution" class="tiles-attribution" hidden></div>
+          </div>
         </header>
 
         <nav class="hud-actions" aria-label="Studio and compliance tools">
@@ -82,6 +84,39 @@
         <!-- Quick Residence Tower Selector Rail -->
         <nav id="tower-quick-nav" class="tower-rail" aria-label="Select a residence tower"></nav>
       </div>
+
+      <section id="balcony-viewer" aria-label="Balcony view" hidden>
+        <div id="capture-stage" tabindex="0" role="group" aria-label="Balcony image. Use arrow keys to pan, plus and minus to zoom, and Home to reset." hidden>
+          <div id="capture-plane">
+            <img id="capture-image" draggable="false" alt="" />
+            <div id="capture-detail" aria-hidden="true"></div>
+          </div>
+          <p id="capture-message" role="status"></p>
+        </div>
+        <header class="balcony-header">
+          <div class="balcony-heading">
+            <span class="eyebrow" id="balcony-building"></span>
+            <h2 id="balcony-suite"></h2>
+          </div>
+          <div class="balcony-modes" role="group" aria-label="View mode">
+            <button type="button" data-balcony-mode="actual">Actual view</button>
+            <button type="button" data-balcony-mode="explore">Explore 3D</button>
+            <button type="button" data-balcony-mode="sun">Sun preview</button>
+          </div>
+          <button type="button" class="hud-btn" id="back-to-listing">← Listing</button>
+        </header>
+        <div id="balcony-info">
+          <span id="balcony-source"></span>
+          <span id="sun-direction"></span>
+        </div>
+        <div id="capture-tools" hidden>
+          <button type="button" data-action="left" aria-label="Look left">←</button>
+          <button type="button" data-action="out" aria-label="Zoom out">−</button>
+          <button type="button" data-action="reset">Reset</button>
+          <button type="button" data-action="in" aria-label="Zoom in">+</button>
+          <button type="button" data-action="right" aria-label="Look right">→</button>
+        </div>
+      </section>
 
       <!-- Bottom-Left Solar Ephemeris, Season & Camera Scrubber HUD -->
       <section class="hud-bottombar" aria-label="Lighting, season, and camera controls">
@@ -136,7 +171,7 @@
       </section>
 
       <!-- Slide-Over Residence, MLS Tour & 9:16 Social Reel Drawer -->
-      <aside id="property-drawer" class="property-drawer" aria-hidden="true" aria-label="Residence details">
+      <aside id="property-drawer" class="property-drawer" aria-hidden="true" inert aria-label="Residence details">
         <div class="drawer-header">
           <div>
             <span class="eyebrow" id="drawer-district"></span>
@@ -150,6 +185,15 @@
 
         <!-- Unit Switcher -->
         <div id="unit-switcher" class="unit-switcher" role="tablist" aria-label="Available suites"></div>
+
+        <button type="button" id="open-balcony" hidden>
+          <svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M2 4Q14 8 26 4V20Q14 16 2 20Z M2 16L9 10L15 15L18 12L26 17"/>
+            <circle cx="20" cy="9" r="1.5"/>
+          </svg>
+          <span>Balcony view <small id="balcony-summary"></small></span>
+          <span aria-hidden="true">→</span>
+        </button>
 
         <!-- Watermarked Preview Unlock Banner (Shown on Newly Created Studio Previews) -->
         <div id="watermark-unlock-banner" class="unlock-banner branded-only" hidden>
@@ -398,6 +442,37 @@
               </label>
             </div>
 
+            <fieldset class="capture-fields">
+              <legend>Balcony view · Optional</legend>
+              <p>Choose a photo taken from this suite. It stays in this browser until you reload.</p>
+              <div class="form-grid">
+                <label class="form-field">
+                  <span>Balcony image · JPEG, PNG or WebP</span>
+                  <input id="studio-balcony" type="file" accept="image/jpeg,image/png,image/webp" />
+                </label>
+                <label class="form-field">
+                  <span>Image type</span>
+                  <select id="studio-capture-type">
+                    <option value="photo">Photo</option>
+                    <option value="wide">Wide panorama</option>
+                    <option value="sphere">360° panorama · 2:1 equirectangular</option>
+                  </select>
+                </label>
+                <label class="form-field">
+                  <span>Capture date</span>
+                  <input id="studio-capture-date" type="date" />
+                </label>
+                <label class="form-field">
+                  <span>Center bearing · degrees from north</span>
+                  <input id="studio-bearing" type="number" min="0" max="359.99" step="any" placeholder="e.g. 135" />
+                </label>
+                <label class="form-field">
+                  <span>Horizontal field of view · degrees</span>
+                  <input id="studio-coverage" type="number" min="1" max="359.99" step="any" placeholder="If known" />
+                </label>
+              </div>
+              <p id="capture-validation" role="alert" hidden></p>
+            </fieldset>
             <div class="telemetry-box">
               <span class="eyebrow">3D SUITE CAMERA &amp; ONTARIO RECO COMPLIANCE CHECK</span>
               <code id="studio-3d-pose-readout"></code>

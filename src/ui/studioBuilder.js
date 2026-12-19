@@ -30,6 +30,19 @@ export function initStudioAndCheckout({
   const geocodeBtn = document.getElementById('btn-geocode-address');
   const priceInput = document.getElementById('studio-price');
   const photosInput = document.getElementById('studio-photos-input');
+  const balconyInput = document.getElementById('studio-balcony');
+  const captureType = document.getElementById('studio-capture-type');
+  const captureDate = document.getElementById('studio-capture-date');
+  const bearing = document.getElementById('studio-bearing');
+  const coverage = document.getElementById('studio-coverage');
+  const error = document.getElementById('capture-validation');
+  const submit = document.getElementById('btn-generate-preview');
+  captureType.addEventListener('change', () => {
+    coverage.disabled = captureType.value === 'sphere';
+    coverage.value = coverage.disabled ? '360' : '';
+    error.hidden = true;
+  });
+  balconyInput.addEventListener('change', () => { error.hidden = true; });
   const poseReadout = document.getElementById('studio-3d-pose-readout');
 
   function parseOptionalCoord(el) {
@@ -100,8 +113,44 @@ export function initStudioAndCheckout({
     updatePoseTelemetry();
   });
 
-  form?.addEventListener('submit', (e) => {
+  form?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (submit.disabled) return;
+    const capture = balconyInput.files[0];
+    let balconyView;
+    if (capture) {
+      const image = new Image();
+      const src = URL.createObjectURL(capture);
+      const type = captureType.value;
+      submit.disabled = true;
+      try {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(capture.type)) {
+          throw new Error('Choose a JPEG, PNG or WebP image.');
+        }
+        image.src = src;
+        await image.decode();
+        if (type === 'sphere' && image.naturalWidth !== 2 * image.naturalHeight) {
+          throw new Error('A full 360° panorama must be twice as wide as it is tall. Choose Wide panorama for a partial view.');
+        }
+        if (!studioDialog.open || capture !== balconyInput.files[0] || type !== captureType.value) {
+          URL.revokeObjectURL(src);
+          return;
+        }
+        balconyView = {
+          src, type, capturedOn: captureDate.value,
+          bearingDeg: parseOptionalCoord(bearing),
+          horizontalFov: type === 'sphere' ? 360 : parseOptionalCoord(coverage),
+        };
+      } catch (err) {
+        URL.revokeObjectURL(src);
+        error.textContent = err instanceof DOMException ? 'This image could not be opened. Choose a different file.' : err.message;
+        error.hidden = false;
+        balconyInput.focus();
+        return;
+      } finally {
+        submit.disabled = false;
+      }
+    }
     const pose = getCurrentPose();
     const uploadedFiles = Array.from(photosInput?.files || []);
     const customPhotos =
@@ -136,6 +185,7 @@ export function initStudioAndCheckout({
     const isToronto = corridorSelect.value.startsWith('toronto') || corridorSelect.value === 'king-west';
 
     const newUnit = {
+      balconyView,
       id: `custom-${Date.now()}`,
       mlsNumber: mlsInput.value.trim() || 'Custom Listing Preview',
       code: `Floor ${pose.floor} Preview`,
@@ -170,7 +220,11 @@ export function initStudioAndCheckout({
     };
 
     studioDialog?.close();
-    onPublishPreviewListing(targetBuildingId, newUnit, pose);
+    await onPublishPreviewListing(targetBuildingId, newUnit, pose);
+    balconyInput.value = captureDate.value = bearing.value = coverage.value = '';
+    coverage.disabled = false;
+    captureType.value = 'photo';
+    error.hidden = true;
   });
 
   function handleCheckout(plan) {

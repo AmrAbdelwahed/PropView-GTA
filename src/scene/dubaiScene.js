@@ -58,7 +58,7 @@ export class DubaiWindowScene {
     this.motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     this._animate = this._animate.bind(this);
     this.invalidate = () => {
-      if (!this._raf && !document.hidden) this._raf = requestAnimationFrame(this._animate);
+      if (!this._raf && !document.hidden && !this.photoActive) this._raf = requestAnimationFrame(this._animate);
     };
 
     this.timeOfDay = 0.44;
@@ -217,9 +217,26 @@ export class DubaiWindowScene {
     this.status = status;
     this.statusMessage = message;
     this.onSceneStatus?.(status, message);
+    this._syncLoadTimeout();
+  }
+
+  _syncLoadTimeout() {
     clearTimeout(this.loadTimeout);
-    if (status === 'loading') {
+    if (this.status === 'loading' && !this.photoActive) {
       this.loadTimeout = setTimeout(() => this._showPreview('Generated preview · Map timed out'), 30000);
+    }
+  }
+
+  setPhotoActive(active) {
+    if (this.photoActive === active) return;
+    this.photoActive = active;
+    this.controls.enabled = !active;
+    this._syncLoadTimeout();
+    if (active) {
+      cancelAnimationFrame(this._raf);
+      this._raf = null;
+    } else {
+      this.invalidate();
     }
   }
 
@@ -1554,7 +1571,7 @@ export class DubaiWindowScene {
   }
 
   _pickBuilding(clientX, clientY, isClick) {
-    if (this.isLiveTilesActive) return;
+    if (this.isLiveTilesActive || this.balconyOpen) return;
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const hits = this.raycaster.intersectObjects(this.interactiveMeshes, false);
     const hitId = hits.length > 0 ? hits[0].object.userData.buildingId : null;

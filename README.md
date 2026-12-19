@@ -32,6 +32,33 @@ npm run preview
 
 ---
 
+### Balcony views
+
+Select a GTA suite and open **Balcony view**. **Explore 3D** uses the daylight model. **Sun preview** shows an illustrative seasonal sun direction without accounting for building obstructions. A photo and its lighting stay unchanged when switching modes. Press Escape to return to the listing.
+
+Open `?tour=sq1-3804&view=actual` or `?tour=tor-4602&view=actual` for labeled sample photos. Other mode values are `explore` and `sun`. Without a capture the viewer opens in 3D. Add `&mls=unbranded` for the buyer layout.
+
+In **Preview Your Listing**, choose a dedicated balcony image, its projection, and any known capture details. Studio previews use local browser files and last until reload. A shared URL can display a capture only once that unit and image are in the published listing data.
+
+For an authorized listing, add a `balconyView` object to the corresponding unit in `public/data/gta_manifest.json`. Use `type` values `photo` for a still, `wide` for a flat or partial panorama, and `sphere` for a complete 2:1 equirectangular panorama. Example metadata for a wide photo follows.
+
+```json
+{
+  "balconyView": {
+    "type": "wide",
+    "src": "/media/photos/example.jpg",
+    "alt": "View from the balcony toward the waterfront",
+    "capturedOn": "2026-06-21",
+    "bearingDeg": 135,
+    "horizontalFov": 120
+  }
+}
+```
+
+Only `type` and `src` are required. The bearing describes the center of the image. Mark illustrative captures with `"sample": true`. The viewer supports drag, pinch, wheel, arrow keys, plus/minus and Home. Only a complete sphere wraps around.
+
+For a large flat panorama, run `python scripts/prepare_balcony.py input.jpg public/media/panorama/example --url /media/panorama/example` with Pillow installed. Use the printed manifest fields to load an overview and visible detail sections on demand. The output directory must be new. Studio uploads and 360° captures use one source file.
+
 ### Rendering and verification
 
 The scene header reports loading, refining, live map or generated preview. Studio follows that same status. A missing key or an unavailable map can produce a generated preview. The checked-in Pages workflow supplies only the base path. For a configured local run use the ignored `.env.local` file and a browser-restricted `VITE_GOOGLE_MAPS_3D_TILES_KEY`. Vite exposes browser keys in the bundle.

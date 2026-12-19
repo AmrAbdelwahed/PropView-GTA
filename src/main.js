@@ -1,5 +1,6 @@
 import { DubaiWindowScene } from './scene/dubaiScene.js';
-import { computeGtaSeasonalSunModifiers } from './scene/google3dTilesAdapter.js';
+import { computeGtaSeasonalSunModifiers, computeGtaSunVectorEnu } from './scene/google3dTilesAdapter.js';
+import { createCaptureViewer } from './ui/captureViewer.js';
 import { initStudioAndCheckout } from './ui/studioBuilder.js';
 
 function formatSolarTime(normValue, regionId, season) {
@@ -238,7 +239,7 @@ async function initApp() {
     }
   }
 
-  function openBuildingDrawer(building, preferredUnitIndex = 0) {
+  function openBuildingDrawer(building, preferredUnitIndex = 0, initialMode = null) {
     activeBuilding = building;
     syncRailSelection(building.id);
 
@@ -266,9 +267,11 @@ async function initApp() {
       unitSwitcher.appendChild(btn);
     });
 
-    renderActiveUnit(building.units[preferredUnitIndex] || building.units[0]);
+    renderActiveUnit(building.units[preferredUnitIndex] || building.units[0], initialMode);
     drawer.classList.add('is-open');
+    drawer.inert = false;
     drawer.setAttribute('aria-hidden', 'false');
+    if (initialMode && activeRegion === 'gta') openBalcony(initialMode);
   }
 
   function syncWatermarkState(unit) {
@@ -282,8 +285,12 @@ async function initApp() {
     }
   }
 
-  function renderActiveUnit(unit) {
+  function renderActiveUnit(unit, initialMode) {
     activeUnit = unit;
+    balconyButton.hidden = activeRegion !== 'gta';
+    const capture = unit.balconyView;
+    const label = capture?.sample ? 'Sample photo' : capture?.src ? 'Actual view' : 'No photo';
+    document.getElementById('balcony-summary').textContent = label + ' · Explore 3D · Sun preview';
     if (scene.isLiveTilesActive) selectCameraButton(scene.activeCameraPreset);
     const mlsPrefix = unit.mlsNumber ? `${unit.mlsNumber} · ` : '';
     unitCodeEl.textContent = `${mlsPrefix}${unit.code} (Floor ${unit.floor})`;
@@ -352,15 +359,18 @@ async function initApp() {
       const thumbBtn = document.createElement('button');
       thumbBtn.type = 'button';
       thumbBtn.className = 'photo-thumb-btn';
-      thumbBtn.innerHTML = `
-        <img loading="lazy" src="${resolvedPhoto}" alt="${photo.caption}" />
-        <span>${photo.caption}</span>
-      `;
+      const thumbnail = document.createElement('img');
+      thumbnail.loading = 'lazy';
+      thumbnail.src = resolvedPhoto;
+      thumbnail.alt = '';
+      const caption = document.createElement('span');
+      caption.textContent = photo.caption;
+      thumbBtn.append(thumbnail, caption);
       thumbBtn.addEventListener('click', () => openLightbox(resolvedPhoto, photo.caption));
       photoGrid.appendChild(thumbBtn);
     });
 
-    setMediaView(activeMediaView);
+    if (!initialMode || activeRegion !== 'gta') setMediaView(activeMediaView);
   }
 
   function setMediaView(view) {
@@ -404,6 +414,7 @@ async function initApp() {
   });
 
   function closeDrawer({ resetCamera = false } = {}) {
+    drawer.inert = true;
     drawer.classList.remove('is-open');
     drawer.setAttribute('aria-hidden', 'true');
     walkthroughVideo.pause();
@@ -458,6 +469,10 @@ async function initApp() {
     scene.setTimeOfDay(normVal);
     timeSlider.value = String(Math.round(normVal * 100));
     solarClock.textContent = formatSolarTime(normVal, activeRegion, activeSeason);
+    const sun = computeGtaSunVectorEnu(normVal, activeSeason);
+    document.getElementById('sun-direction').textContent = sun.elevationDeg < 0
+      ? 'Sun below horizon'
+      : `Sun bearing ${sun.azimuthDeg}° · Elevation ${sun.elevationDeg}°`;
     for (const chip of lightingPresets) {
       const target = parseFloat(chip.dataset.time);
       chip.classList.toggle('is-active', Math.abs(target - normVal) < 0.11);
@@ -498,6 +513,90 @@ async function initApp() {
       scene.flyToCameraPreset(btn.dataset.cam);
     });
   }
+
+  const balconyButton = document.getElementById('open-balcony');
+  const balconyViewer = document.getElementById('balcony-viewer');
+  const captureViewer = createCaptureViewer(scene.renderer);
+  const source = document.getElementById('balcony-source');
+  const mapInfo = document.getElementById('map-info');
+  const mapHome = mapInfo.parentElement;
+  const modes = balconyViewer.querySelectorAll('[data-balcony-mode]');
+  const actualButton = balconyViewer.querySelector('[data-balcony-mode="actual"]');
+  let previousLight;
+  let previousSeason;
+  let sunTime;
+
+  function setBalconyMode(mode) {
+    const view = activeUnit.balconyView;
+    if (mode === 'actual' && !view?.src) mode = 'explore';
+    if (document.body.dataset.balcony === mode) return;
+    if (document.body.dataset.balcony === 'sun') sunTime = scene.timeOfDay;
+    document.body.dataset.balcony = mode;
+    for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.balconyMode === mode));
+    scene.setPhotoActive(mode === 'actual');
+    if (mode === 'actual') {
+      const kind = { sphere: '360° panorama', wide: 'Wide panorama', photo: 'Balcony photo' }[view.type];
+      source.textContent = [
+        view.sample ? 'Sample photo · Illustrative only' : kind || 'Balcony photo',
+        view.capturedOn,
+        Number.isFinite(view.bearingDeg) && `Center ${view.bearingDeg}°`,
+        view.type !== 'sphere' && view.horizontalFov && `${view.horizontalFov}° wide`,
+      ].filter(Boolean).join(' · ');
+      captureViewer.show({ ...view, src: withBase(view.src), tilePath: withBase(view.tilePath) });
+      document.getElementById('capture-stage').focus();
+    } else {
+      captureViewer.hide();
+      source.textContent = mode === 'sun' ? 'Simulated light · Building obstructions excluded'
+        : view?.src ? 'Daylight model' : 'Daylight model · No balcony photo supplied';
+      if (mode === 'sun') {
+        scene.focusBuilding(activeBuilding.id, activeUnit);
+        selectCameraButton('window');
+      }
+      applyLighting(mode === 'sun' ? sunTime : 0.92);
+      balconyViewer.querySelector('[aria-pressed="true"]').focus();
+    }
+  }
+
+  function openBalcony(mode) {
+    previousLight = scene.timeOfDay;
+    previousSeason = activeSeason;
+    sunTime = previousLight;
+    scene.balconyOpen = true;
+    walkthroughVideo.pause();
+    reelVideo.pause();
+    drawer.inert = true;
+    hoverCard.hidden = true;
+    balconyViewer.hidden = false;
+    document.getElementById('balcony-info').append(mapInfo);
+    document.getElementById('balcony-building').textContent = activeBuilding.shortName;
+    document.getElementById('balcony-suite').textContent = activeUnit.code;
+    actualButton.disabled = !activeUnit.balconyView?.src;
+    actualButton.textContent = activeUnit.balconyView?.sample ? 'Sample photo' : 'Actual view';
+    setBalconyMode(mode);
+  }
+
+  function leaveBalcony() {
+    captureViewer.hide();
+    scene.setPhotoActive(false);
+    scene.balconyOpen = false;
+    delete document.body.dataset.balcony;
+    mapHome.append(mapInfo);
+    balconyViewer.hidden = true;
+    drawer.inert = false;
+    if (activeSeason !== previousSeason) document.querySelector('[data-season="' + previousSeason + '"]').click();
+    applyLighting(previousLight);
+    setMediaView(activeMediaView);
+    balconyButton.focus();
+  }
+
+  balconyButton.addEventListener('click', () => openBalcony('actual'));
+  for (const button of modes) {
+    button.addEventListener('click', () => setBalconyMode(button.dataset.balconyMode));
+  }
+  document.getElementById('back-to-listing').addEventListener('click', leaveBalcony);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !balconyViewer.hidden) leaveBalcony();
+  });
 
   // PropTx Article 6 Unbranded Mode Preview & Link Copy
   document.getElementById('btn-toggle-unbranded')?.addEventListener('click', () => {
@@ -688,7 +787,8 @@ async function initApp() {
       const idx = (b.units || []).findIndex((u) => u.id === requestedTourId);
       if (idx !== -1) {
         scene.focusBuilding(b.id, b.units[idx]);
-        openBuildingDrawer(b, idx);
+        const view = urlParams.get('view');
+        openBuildingDrawer(b, idx, ['actual', 'explore', 'sun'].includes(view) ? view : null);
         break;
       }
     }

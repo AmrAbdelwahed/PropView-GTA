@@ -3,6 +3,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { build, preview } from 'vite';
 import { chromium } from 'playwright';
 import { makeFixture } from './tiles.mjs';
+import { checkBalcony } from './balcony.mjs';
 
 const out = process.env.RENDER_OUTPUT;
 if (out) mkdirSync(out, { recursive:true });
@@ -142,9 +143,10 @@ try {
       await status(tiles ? 'live' : 'preview');
       await page.waitForSelector('#rail-absolute-world-south');
       console.log('Lighting, keyboard, responsive controls, media and region changes passed');
+      await checkBalcony({ page, url, tiles, media, snapshot, click, draws });
       if (tiles) {
         fail = true;
-        await page.reload();
+        await page.goto(url+'?admin=1');
         await status('preview');
         assert.match(await page.textContent('#scene-status'),/unavailable/);
         assert.match(await page.textContent('#studio-3d-pose-readout'),/Generated preview/);

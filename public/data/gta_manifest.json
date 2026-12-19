@@ -67,6 +67,12 @@
       "units": [
         {
           "id": "sq1-3804",
+          "balconyView": {
+            "src": "/media/photos/gta-sq1-window.jpg",
+            "type": "photo",
+            "sample": true,
+            "alt": "Sample view through balcony doors toward the curved towers at Square One"
+          },
           "mlsNumber": "Sample Showcase · 52 DOM Rescue",
           "code": "Suite 3804",
           "title": "2-Bedroom + Den Wrap-Around Balcony",
@@ -222,6 +228,12 @@
       "units": [
         {
           "id": "tor-4602",
+          "balconyView": {
+            "src": "/media/photos/gta-tor-window.jpg",
+            "type": "photo",
+            "sample": true,
+            "alt": "Sample view of the CN Tower and Toronto waterfront through corner windows"
+          },
           "mlsNumber": "Sample Showcase · Harbourfront Corner",
           "code": "Corner Suite 4602",
           "title": "2-Bedroom CN Tower & Harbourfront Corner",
