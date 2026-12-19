@@ -288,6 +288,7 @@ async function initApp() {
   function renderActiveUnit(unit, initialMode) {
     activeUnit = unit;
     balconyButton.hidden = activeRegion !== 'gta';
+    towerButton.hidden = towerMode.hidden = !hasTower(activeBuilding);
     const capture = unit.balconyView;
     const label = capture?.sample ? 'Sample photo' : capture?.src ? 'Actual view' : 'No photo';
     document.getElementById('balcony-summary').textContent = label + ' · Explore 3D · Sun preview';
@@ -522,6 +523,46 @@ async function initApp() {
   const mapHome = mapInfo.parentElement;
   const modes = balconyViewer.querySelectorAll('[data-balcony-mode]');
   const actualButton = balconyViewer.querySelector('[data-balcony-mode="actual"]');
+  const towerButton = document.getElementById('open-tower');
+  const towerMode = balconyViewer.querySelector('[data-balcony-mode="building"]');
+  const towerTools = document.getElementById('tower-tools');
+  const towerMessage = document.getElementById('tower-message');
+  const retryTower = document.getElementById('retry-tower');
+  let tower, returnButton;
+  function hasTower(building) {
+    return activeRegion === 'gta' && building.id === 'absolute-world-south';
+  }
+
+  function closeTower() {
+    tower?.abort();
+    tower = null;
+    towerTools.hidden = towerMessage.hidden = true;
+  }
+
+  async function showTower() {
+    closeTower();
+    tower = new AbortController();
+    const {signal} = tower;
+    const message = towerMessage.querySelector('span');
+    message.textContent = 'Loading Absolute World…';
+    towerMessage.hidden = false;
+    retryTower.hidden = true;
+    towerMode.focus();
+    try {
+      const {openTower} = await import('./scene/absolute/viewer.js');
+      if (signal.aborted) return;
+      await openTower(scene.renderer, activeUnit.floor, signal);
+      if (signal.aborted) return;
+      towerMessage.hidden = true;
+      towerTools.hidden = false;
+    } catch {
+      if (signal.aborted) return;
+      tower.abort();
+      message.textContent = 'Tower unavailable. Try again or choose another view.';
+      retryTower.hidden = false;
+    }
+  }
+  retryTower.addEventListener('click',showTower);
   let previousLight;
   let previousSeason;
   let sunTime;
@@ -533,8 +574,13 @@ async function initApp() {
     if (document.body.dataset.balcony === 'sun') sunTime = scene.timeOfDay;
     document.body.dataset.balcony = mode;
     for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.balconyMode === mode));
-    scene.setPhotoActive(mode === 'actual');
-    if (mode === 'actual') {
+    closeTower();
+    scene.setPhotoActive(mode === 'actual' || mode === 'building');
+    if (mode === 'building') {
+      captureViewer.hide();
+      source.textContent = 'Illustrative model · Setting estimated';
+      showTower();
+    } else if (mode === 'actual') {
       const kind = { sphere: '360° panorama', wide: 'Wide panorama', photo: 'Balcony photo' }[view.type];
       source.textContent = [
         view.sample ? 'Sample photo · Illustrative only' : kind || 'Balcony photo',
@@ -558,6 +604,7 @@ async function initApp() {
   }
 
   function openBalcony(mode) {
+    returnButton = mode === 'building' ? towerButton : balconyButton;
     previousLight = scene.timeOfDay;
     previousSeason = activeSeason;
     sunTime = previousLight;
@@ -576,6 +623,7 @@ async function initApp() {
   }
 
   function leaveBalcony() {
+    closeTower();
     captureViewer.hide();
     scene.setPhotoActive(false);
     scene.balconyOpen = false;
@@ -586,10 +634,11 @@ async function initApp() {
     if (activeSeason !== previousSeason) document.querySelector('[data-season="' + previousSeason + '"]').click();
     applyLighting(previousLight);
     setMediaView(activeMediaView);
-    balconyButton.focus();
+    returnButton.focus();
   }
 
   balconyButton.addEventListener('click', () => openBalcony('actual'));
+  towerButton.addEventListener('click', () => openBalcony('building'));
   for (const button of modes) {
     button.addEventListener('click', () => setBalconyMode(button.dataset.balconyMode));
   }
@@ -788,7 +837,9 @@ async function initApp() {
       if (idx !== -1) {
         scene.focusBuilding(b.id, b.units[idx]);
         const view = urlParams.get('view');
-        openBuildingDrawer(b, idx, ['actual', 'explore', 'sun'].includes(view) ? view : null);
+        const supported = ['actual', 'explore', 'sun'].includes(view) ||
+          (view === 'building' && hasTower(b));
+        openBuildingDrawer(b, idx, supported ? view : null);
         break;
       }
     }

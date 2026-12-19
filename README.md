@@ -32,6 +32,14 @@ npm run preview
 
 ---
 
+### Absolute World tower viewer
+
+Choose **View tower** on either Absolute World listing or open [suite 3804](https://propview-gta.vercel.app/?tour=sq1-3804&view=building) or [suite 2409](https://propview-gta.vercel.app/?tour=sq1-2409&view=building). **Twins** frames both buildings, **Façade** centers on the selected floor and **Street** frames the entrance. Drag or use the left and right arrows to orbit. Pinch, scroll or use + and − to zoom. Home resets the current camera. Escape returns to the listing.
+
+The model is an independent architectural illustration with estimated dimensions, materials, lobby and neighborhood. It does not establish a suite's position, sightlines or sunlight. The map, sun simulation and photography remain separate. The floor rotations follow the [published angle table](https://ru.wikipedia.org/wiki/Absolute_World) with a final roof increment matching the [structural engineer's 209° description](https://soudack.com/the-pioneers/). See also the [CTBUH case study](https://global.ctbuh.org/paper/5) for the second tower's uniform rotation.
+
+Three.js loads the GLB and two textures on demand. Run `node scripts/build-absolute.mjs` to regenerate the reusable floor, guard and roof modules and `node scripts/build-canopy.mjs` to bake the procedural tree texture with Chrome. The sky is a 3072×1536 WebP of Poly Haven's [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), [CC0](https://polyhaven.com/license). No Google mesh or imagery is in the model.
+
 ### Balcony views
 
 Select a GTA suite and open **Balcony view**. **Explore 3D** uses the daylight model. **Sun preview** shows an illustrative seasonal sun direction without accounting for building obstructions. A photo and its lighting stay unchanged when switching modes. Press Escape to return to the listing.

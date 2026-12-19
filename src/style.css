@@ -1527,13 +1527,18 @@ body.is-unbranded-mls.is-admin-mode .admin-only {
 }
 
 /* Suite photography and modeled views share the same full-screen controls. */
-#open-balcony:not([hidden]) {
+.view-actions {
+  display: flex;
+  flex: none;
+  gap: .5rem;
+}
+.view-actions:has(button:not([hidden])) { margin: .7rem 1.25rem 0; }
+#open-balcony:not([hidden]), #open-tower:not([hidden]) {
   display: flex;
   flex: none;
   align-items: center;
   gap: .8rem;
   text-align: left;
-  margin: .7rem 1.25rem 0;
   padding: .68rem .85rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -1543,7 +1548,9 @@ body.is-unbranded-mls.is-admin-mode .admin-only {
   cursor: pointer;
 }
 
-#open-balcony:hover { border-color: var(--accent-brass); }
+#open-balcony:not([hidden]) { flex: 1; }
+#open-tower:not([hidden]) { color: var(--accent-brass); gap: .4rem; }
+.view-actions button:hover { border-color: var(--accent-brass); }
 #open-balcony svg, #open-balcony span:last-child { color: var(--accent-brass); }
 #open-balcony span:last-child { margin-left: auto; font-size: 1.3rem; }
 #open-balcony small { display: block; color: var(--ink-secondary); font: 400 .74rem/1.5 var(--font-sans); }
@@ -1563,13 +1570,14 @@ body.is-unbranded-mls.is-admin-mode .admin-only {
 
 body[data-balcony] :is(.hud-left-stack, #property-drawer, .control-divider, .unbranded-banner, #app-toast),
 body[data-balcony="actual"] :is(.hud-bottombar, #map-info),
+body[data-balcony="building"] :is(.hud-bottombar, #map-info),
 body[data-balcony="explore"] .lighting-group,
 body[data-balcony="sun"] .camera-group,
 body:not([data-balcony="sun"]) #sun-direction {
   display: none;
 }
 
-body[data-balcony="actual"] #scene-canvas::after { display: none; }
+body:is([data-balcony="actual"], [data-balcony="building"]) #scene-canvas::after { display: none; }
 body[data-balcony] .hud-bottombar {
   inset: auto auto 1.1rem 50%;
   transform: translateX(-50%);
@@ -1607,7 +1615,7 @@ body[data-balcony] .camera-group .control-header { display: none; }
   text-align: center;
 }
 
-.balcony-header, #balcony-info, #capture-tools {
+.balcony-header, #balcony-info, #capture-tools, #tower-tools {
   position: absolute;
   z-index: 22;
 }
@@ -1630,7 +1638,7 @@ body[data-balcony] .camera-group .control-header { display: none; }
 }
 .balcony-heading h2 { font: 500 1.35rem/1.1 var(--font-serif); margin: 0; }
 #back-to-listing { justify-self: end; min-height: 40px; }
-.balcony-modes, #capture-tools:not([hidden]) {
+.balcony-modes, #capture-tools:not([hidden]), #tower-tools:not([hidden]) {
   display: flex;
   justify-content: center;
   padding: .22rem;
@@ -1638,7 +1646,7 @@ body[data-balcony] .camera-group .control-header { display: none; }
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
 }
-.balcony-modes button, #capture-tools button {
+.balcony-modes button, #capture-tools button, #tower-tools button {
   cursor: pointer;
   border: 0;
   padding: 0 .92rem;
@@ -1648,13 +1656,13 @@ body[data-balcony] .camera-group .control-header { display: none; }
   color: var(--ink-primary);
   border-radius: var(--radius-sm);
 }
-.balcony-modes button[aria-pressed="true"] {
+#balcony-viewer button[aria-pressed="true"] {
   color: var(--accent-brass-ink);
   background: var(--accent-brass);
 }
 #balcony-viewer button:disabled { color: var(--ink-muted); cursor: default; }
 #balcony-viewer button:enabled:hover { box-shadow: inset 0 0 0 1px var(--accent-brass); }
-#balcony-viewer :focus-visible, #open-balcony:focus-visible { outline: 2px solid var(--accent-brass); outline-offset: -3px; }
+#balcony-viewer :focus-visible, .view-actions :focus-visible { outline: 2px solid var(--accent-brass); outline-offset: -3px; }
 #balcony-info {
   top: 5.85rem;
   left: 1.35rem;
@@ -1667,13 +1675,39 @@ body[data-balcony] .camera-group .control-header { display: none; }
   pointer-events: none;
 }
 #sun-direction { display: block; color: var(--accent-brass); font-family: var(--font-mono); }
-#capture-tools {
+#capture-tools, #tower-tools {
   left: 50%;
   transform: translateX(-50%);
   bottom: max(1.1rem, env(safe-area-inset-bottom));
 }
 #capture-tools button { min-width: 44px; white-space: nowrap; }
 #capture-tools button:not([data-action="reset"]) { font: 1.25rem var(--font-sans); }
+#tower-tools [data-tower-key] { font-size: 1.15rem; min-width: 40px; }
+#tower-message:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 21;
+  display: flex;
+  gap: 1rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-obsidian);
+  padding: 1rem;
+  text-align: center;
+}
+@media (max-width: 540px) {
+  #tower-tools button { padding: 0 1.5vw; font-size: .78rem; }
+  #tower-tools [data-tower-key] { min-width: min(10vw, 40px); }
+  #balcony-viewer .balcony-modes:has([data-balcony-mode="building"]:not([hidden])) button {
+    font-size: clamp(.65rem, 3vw, .76rem);
+  }
+  #open-balcony svg, #open-balcony span:last-child { display: none; }
+  #open-tower:not([hidden]) { max-width: 30%; }
+}
+@media (max-width: 359px) {
+  body[data-balcony="building"] #balcony-info { font-size: .7rem; padding: .3rem .55rem; }
+}
 
 @media (max-width: 850px) {
   #capture-stage:not(.spherical) { top: 7.4rem; }

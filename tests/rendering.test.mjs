@@ -1,10 +1,32 @@
 import { test } from 'node:test';
+import { readFile, stat } from 'node:fs/promises';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import assert from 'node:assert/strict';
 import { Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { computeSuiteViewPose, computeGtaSunVectorEnu } from '../src/scene/google3dTilesAdapter.js';
 import { Google3DTilesLayer } from '../src/scene/google3dTilesLayer.js';
 
 const presets = pose => Google3DTilesLayer.prototype.getCameraPresetsForPose(pose);
+
+test('Absolute World floor modules match at both detail levels and fit the asset budget', async () => {
+  const dir = new URL('../public/models/absolute-world/',import.meta.url);
+  const assets = ['floor.glb','canopy.webp','sky.webp'];
+  const files = await Promise.all(assets.map(name=>stat(new URL(name,dir))));
+  assert.ok(files.reduce((sum,file)=>sum+file.size,0)<500000);
+  const data = await readFile(new URL('floor.glb',dir));
+  const {scene} = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer,'');
+  const mesh = name=>scene.getObjectByName(name).geometry;
+  const floor = mesh('Floor'), distant = mesh('Distant');
+  assert.ok(distant.index.count < floor.index.count/2);
+  assert.ok(floor.boundingBox.equals(distant.boundingBox));
+  assert.ok(mesh('Guard').boundingBox.max.y > 1);
+  assert.ok(mesh('Roof').boundingBox.max.y > 6);
+  for (const part of [floor,distant,mesh('Guard'),mesh('Roof')]) {
+    for (const attribute of Object.values(part.attributes)) {
+      assert.ok(attribute.array.every(Number.isFinite));
+    }
+  }
+});
 
 test('estimated suite keeps the floor elevation and looks along the exposure', () => {
   const pose = computeSuiteViewPose({ floor: 38, exposure: 'E' });
