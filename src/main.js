@@ -26,52 +26,14 @@ function withBase(rawUrl) {
   return `${normalizedBase}${cleanPath}`;
 }
 
-async function preloadManifestMedia(manifest, existingCache) {
-  const urlSet = new Set();
-  if (manifest.project?.sourcePhoto) urlSet.add(manifest.project.sourcePhoto);
-  for (const b of manifest.buildings || []) {
-    for (const u of b.units || []) {
-      if (u.walkthroughVideo) urlSet.add(u.walkthroughVideo);
-      if (u.reelVideo) urlSet.add(u.reelVideo);
-      if (u.floorPlan) urlSet.add(u.floorPlan);
-      for (const p of u.photos || []) {
-        if (p.src && !p.src.startsWith('blob:')) urlSet.add(p.src);
-      }
-    }
-  }
-
-  await Promise.all(
-    Array.from(urlSet).map(async (rawUrl) => {
-      if (existingCache.has(rawUrl)) return;
-      try {
-        const res = await fetch(withBase(rawUrl));
-        if (res.ok) {
-          const blob = await res.blob();
-          existingCache.set(rawUrl, URL.createObjectURL(blob));
-        }
-      } catch {
-        // Fallback to withBase(rawUrl)
-      }
-    })
-  );
+async function loadManifest(region) {
+  const path = region === 'gta' ? '/data/gta_manifest.json' : '/data/scene_manifest.json';
+  const response = await fetch(withBase(path));
+  if (!response.ok) throw new Error('Unable to load the selected region');
+  return { ...await response.json(), regionId: region };
 }
 
 async function initApp() {
-  const [gtaResp, dubaiResp] = await Promise.all([
-    fetch(withBase('/data/gta_manifest.json')),
-    fetch(withBase('/data/scene_manifest.json')),
-  ]);
-  const manifests = {
-    gta: await gtaResp.json(),
-    dubai: { ...(await dubaiResp.json()), regionId: 'dubai' },
-  };
-
-  const blobCache = new Map();
-  await preloadManifestMedia(manifests.gta, blobCache);
-  // Preload Dubai in background without blocking GTA startup
-  preloadManifestMedia(manifests.dubai, blobCache);
-  const resolveMedia = (rawUrl) => blobCache.get(rawUrl) || withBase(rawUrl);
-
   const urlParams = new URLSearchParams(window.location.search);
   const isStrictQueryUnbranded = urlParams.get('mls') === 'unbranded';
   const requestedTourId = urlParams.get('tour')?.trim() || '';
@@ -84,6 +46,7 @@ async function initApp() {
   document.body.classList.toggle('is-admin-mode', isAdminMode);
 
   let activeRegion = initialRegion;
+  const manifests = { [activeRegion]: await loadManifest(activeRegion) };
   let activeManifest = manifests[activeRegion];
   let activeSeason = 'summer';
   let isUnbrandedMode = isStrictQueryUnbranded;
@@ -147,7 +110,16 @@ async function initApp() {
     }, 2800);
   }
 
+  const statusEl = document.getElementById('scene-status');
   const scene = new DubaiWindowScene({
+    onSceneStatus(status, message) {
+      statusEl.dataset.state = status;
+      statusEl.textContent = message || {
+        loading: 'Loading 3D map…',
+        refining: 'Refining 3D map…',
+        live: 'Live 3D map · Estimated view',
+      }[status];
+    },
     container: canvasContainer,
     manifest: activeManifest,
     onHoverBuilding(building, clientX, clientY) {
@@ -203,11 +175,6 @@ async function initApp() {
   function renderManifestHeaderAndModals() {
     projectCoords.textContent = activeManifest.project.coordinates;
     applyUnbrandedMode(isUnbrandedMode, { interactivePreview: !isStrictQueryUnbranded });
-
-    const sourceWindowImg = document.getElementById('source-window-img');
-    if (sourceWindowImg && activeManifest.project?.sourcePhoto) {
-      sourceWindowImg.src = resolveMedia(activeManifest.project.sourcePhoto);
-    }
 
     const seasonChips = document.getElementById('season-chips');
     if (seasonChips) {
@@ -317,6 +284,7 @@ async function initApp() {
 
   function renderActiveUnit(unit) {
     activeUnit = unit;
+    if (scene.isLiveTilesActive) selectCameraButton(scene.activeCameraPreset);
     const mlsPrefix = unit.mlsNumber ? `${unit.mlsNumber} · ` : '';
     unitCodeEl.textContent = `${mlsPrefix}${unit.code} (Floor ${unit.floor})`;
     unitTitleEl.textContent = unit.title;
@@ -330,24 +298,11 @@ async function initApp() {
 
     syncWatermarkState(unit);
 
-    const resolvedVideoSrc = resolveMedia(unit.walkthroughVideo);
-    if (walkthroughVideo.dataset.rawSrc !== unit.walkthroughVideo) {
-      walkthroughVideo.dataset.rawSrc = unit.walkthroughVideo;
-      walkthroughVideo.src = resolvedVideoSrc;
-      walkthroughVideo.load();
-    }
-    walkthroughVideo.play().catch(() => {});
-
     // 9:16 Vertical Social Reel
     const tabReel = document.getElementById('tab-reel');
     if (unit.reelVideo && !isUnbrandedMode) {
       tabReel.hidden = false;
-      const resolvedReel = resolveMedia(unit.reelVideo);
-      if (reelVideo.dataset.rawSrc !== unit.reelVideo) {
-        reelVideo.dataset.rawSrc = unit.reelVideo;
-        reelVideo.src = resolvedReel;
-        reelVideo.load();
-      }
+      const resolvedReel = withBase(unit.reelVideo);
       if (btnDownloadReel) {
         btnDownloadReel.href = resolvedReel;
         btnDownloadReel.download = `${unit.id}-gta-reel-9x16.mp4`;
@@ -372,7 +327,6 @@ async function initApp() {
     });
 
     // Floor plan + interactive numbered dolly waypoints
-    floorplanImg.src = resolveMedia(unit.floorPlan);
     floorplanImg.alt = `${unit.code} architectural floor plan`;
     floorplanPins.innerHTML = '';
     (unit.walkthroughPath || []).forEach((wp, idx) => {
@@ -394,12 +348,12 @@ async function initApp() {
     // Original Unaltered Listing Photos (DDF / RECO compliance)
     photoGrid.innerHTML = '';
     unit.photos.forEach((photo) => {
-      const resolvedPhoto = resolveMedia(photo.src);
+      const resolvedPhoto = withBase(photo.src);
       const thumbBtn = document.createElement('button');
       thumbBtn.type = 'button';
       thumbBtn.className = 'photo-thumb-btn';
       thumbBtn.innerHTML = `
-        <img src="${resolvedPhoto}" alt="${photo.caption}" />
+        <img loading="lazy" src="${resolvedPhoto}" alt="${photo.caption}" />
         <span>${photo.caption}</span>
       `;
       thumbBtn.addEventListener('click', () => openLightbox(resolvedPhoto, photo.caption));
@@ -419,11 +373,21 @@ async function initApp() {
     panelFloorplan.hidden = !(view === 'compare' || view === 'floorplan');
     panelPhotos.hidden = !(view === 'compare' || view === 'photos');
 
-    if (view === 'reel') {
-      walkthroughVideo.pause();
-      reelVideo.play().catch(() => {});
-    } else {
-      reelVideo.pause();
+    if (!panelFloorplan.hidden) floorplanImg.src = withBase(activeUnit.floorPlan);
+    for (const [video, panel, src] of [
+      [walkthroughVideo, panelWalkthrough, activeUnit.walkthroughVideo],
+      [reelVideo, panelReel, activeUnit.reelVideo],
+    ]) {
+      if (panel.hidden || !src) {
+        video.pause();
+        continue;
+      }
+      if (video.dataset.rawSrc !== src) {
+        video.preload = 'metadata';
+        video.dataset.rawSrc = src;
+        video.src = withBase(src);
+      }
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(() => {});
     }
   }
 
@@ -446,6 +410,7 @@ async function initApp() {
     reelVideo.pause();
     syncRailSelection(null);
     scene.clearSelection({ resetCamera });
+    if (resetCamera) selectCameraButton('window');
   }
 
   document.getElementById('btn-close-drawer').addEventListener('click', () => closeDrawer({ resetCamera: false }));
@@ -453,21 +418,32 @@ async function initApp() {
 
   // Region Switcher (GTA Mississauga/Toronto <-> Dubai Opera)
   const regionBtns = document.querySelectorAll('[data-region]');
-  for (const rBtn of regionBtns) {
-    rBtn.addEventListener('click', async () => {
-      const nextRegion = rBtn.dataset.region;
-      if (nextRegion === activeRegion) return;
-      activeRegion = nextRegion;
-      activeManifest = manifests[activeRegion];
-      await preloadManifestMedia(activeManifest, blobCache);
+  async function selectRegion(nextRegion) {
+    if (nextRegion === activeRegion) return;
+    for (const b of regionBtns) b.disabled = true;
+    try {
+      manifests[nextRegion] ??= await loadManifest(nextRegion);
+    } catch {
+      showToast('Could not load the region. Please try again.');
+      return false;
+    } finally {
+      for (const b of regionBtns) b.disabled = false;
+    }
+    activeRegion = nextRegion;
+    activeManifest = manifests[activeRegion];
 
-      for (const b of regionBtns) b.classList.toggle('is-active', b.dataset.region === activeRegion);
-      closeDrawer({ resetCamera: false });
-      renderManifestHeaderAndModals();
-      renderTowerRail();
-      scene.setManifestAndRegion(activeManifest);
-      applyLighting(parseInt(timeSlider.value, 10) / 100);
-    });
+    for (const b of regionBtns) b.classList.toggle('is-active', b.dataset.region === activeRegion);
+    closeDrawer({ resetCamera: false });
+    selectCameraButton('window');
+    renderManifestHeaderAndModals();
+    renderTowerRail();
+    scene.setManifestAndRegion(activeManifest);
+    applyLighting(parseInt(timeSlider.value, 10) / 100);
+    return true;
+  }
+
+  for (const button of regionBtns) {
+    button.addEventListener('click', () => selectRegion(button.dataset.region));
   }
 
   // Lighting Slider, Presets & GTA 43.6N Season Toggle
@@ -477,6 +453,8 @@ async function initApp() {
   const seasonButtons = document.querySelectorAll('[data-season]');
 
   function applyLighting(normVal) {
+    document.getElementById('solar-label').textContent =
+      activeRegion === 'gta' ? 'Sun estimate' : 'Dubai lighting';
     scene.setTimeOfDay(normVal);
     timeSlider.value = String(Math.round(normVal * 100));
     solarClock.textContent = formatSolarTime(normVal, activeRegion, activeSeason);
@@ -505,10 +483,18 @@ async function initApp() {
 
   // Camera Vantage Presets
   const camButtons = document.querySelectorAll('[data-cam]');
+  function selectCameraButton(preset) {
+    for (const button of camButtons) {
+      const active = button.dataset.cam === preset;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+  }
+
+  selectCameraButton('window');
   for (const btn of camButtons) {
     btn.addEventListener('click', () => {
-      for (const b of camButtons) b.classList.remove('is-active');
-      btn.classList.add('is-active');
+      selectCameraButton(btn.dataset.cam);
       scene.flyToCameraPreset(btn.dataset.cam);
     });
   }
@@ -557,7 +543,11 @@ async function initApp() {
   document.getElementById('btn-open-studio')?.addEventListener('click', () => studioDialog.showModal());
   document.getElementById('btn-open-checkout')?.addEventListener('click', () => checkoutDialog.showModal());
   document.getElementById('btn-book-showing')?.addEventListener('click', () => bookingDialog.showModal());
-  document.getElementById('btn-source-compare')?.addEventListener('click', () => estimatesDialog.showModal());
+  document.getElementById('btn-source-compare')?.addEventListener('click', () => {
+    const source = activeManifest.project?.sourcePhoto;
+    if (source) document.getElementById('source-window-img').src = withBase(source);
+    estimatesDialog.showModal();
+  });
   document.getElementById('btn-wan-pipeline')?.addEventListener('click', () => pipelineDialog.showModal());
 
   const bookingForm = document.getElementById('booking-form');
@@ -638,7 +628,7 @@ async function initApp() {
   document.getElementById('btn-enlarge-plan')?.addEventListener('click', () => {
     if (activeUnit) {
       openLightbox(
-        resolveMedia(activeUnit.floorPlan),
+        withBase(activeUnit.floorPlan),
         `${activeUnit.code} — ${activeUnit.title} Floor Plan`
       );
     }
@@ -661,9 +651,7 @@ async function initApp() {
   initStudioAndCheckout({
     onNotify: showToast,
     async onPublishPreviewListing(targetBuildingId, newUnit, pose) {
-      if (activeRegion !== 'gta') {
-        document.getElementById('region-gta')?.click();
-      }
+      if (activeRegion !== 'gta' && !await selectRegion('gta')) return;
       const targetBuilding =
         activeManifest.buildings.find((b) => b.id === targetBuildingId) || activeManifest.buildings[0];
       targetBuilding.units.unshift(newUnit);

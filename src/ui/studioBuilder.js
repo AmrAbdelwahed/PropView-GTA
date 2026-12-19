@@ -52,10 +52,8 @@ export function initStudioAndCheckout({
   function updatePoseTelemetry() {
     if (!poseReadout) return;
     const pose = getCurrentPose();
-    const tilesBadge = pose.isLive3DTilesConfigured
-      ? 'Google 3D Tiles Active'
-      : 'Procedural GTA 3D Skyline (Set Google 3D Tiles Key for Real Buildings)';
-    poseReadout.textContent = `${pose.lat.toFixed(4)}° N, ${Math.abs(pose.lng).toFixed(4)}° W · Suite Alt ${pose.altitudeMetersMSL}m MSL (${pose.aboveGroundMeters}m AGL) · Bearing ${pose.headingDeg}° ${pose.exposure} · ${tilesBadge}`;
+    const tilesBadge = document.getElementById('scene-status').textContent;
+    poseReadout.textContent = `${pose.lat.toFixed(6)}° N, ${Math.abs(pose.lng).toFixed(6)}° W · Est. altitude ${pose.altitudeMetersMSL}m MSL (${pose.aboveGroundMeters}m AGL) · Bearing ${pose.headingDeg}° ${pose.exposure} · ${tilesBadge}`;
   }
 
   for (const el of [corridorSelect, floorInput, exposureSelect, latInput, lngInput]) {
@@ -63,6 +61,7 @@ export function initStudioAndCheckout({
     el?.addEventListener('input', updatePoseTelemetry);
   }
   updatePoseTelemetry();
+  new MutationObserver(updatePoseTelemetry).observe(document.getElementById('scene-status'), {childList:true});
 
   // Optional Geocoding button for live Google 3D Tiles addresses
   geocodeBtn?.addEventListener('click', async () => {
@@ -76,8 +75,8 @@ export function initStudioAndCheckout({
     geocodeBtn.textContent = 'Looking up GTA GPS…';
     try {
       const geo = await geocodeGtaAddress(titleInput.value, apiKey);
-      if (latInput) latInput.value = geo.lat.toFixed(4);
-      if (lngInput) lngInput.value = geo.lng.toFixed(4);
+      if (latInput) latInput.value = geo.lat.toFixed(6);
+      if (lngInput) lngInput.value = geo.lng.toFixed(6);
       updatePoseTelemetry();
       onNotify?.(`Pinned GPS: ${geo.formattedAddress}`);
     } catch (err) {

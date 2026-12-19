@@ -255,30 +255,54 @@ export function createRoadTexture({ lanes = 4, hasMedian = false } = {}) {
   return tex;
 }
 
-/**
- * Custom GLSL Atmospheric Sky Dome Shader
- * Smoothly transitions across Night (0.0) -> Golden Hour (0.42) -> Daylight (1.0),
- * rendering Rayleigh horizon scatter, western Arabian Gulf solar glow, and twilight stars.
- */
+// A compact reflection probe for the generated skyline. Three.js prefilters it
+// once. Scale its intensity with daylight instead of capturing six views per frame.
+export function createSkyProbe() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const sky = ctx.createLinearGradient(0, 0, 0, 256);
+  sky.addColorStop(0, '#507ea2');
+  sky.addColorStop(0.42, '#c8deef');
+  sky.addColorStop(0.50, '#ffe3ca');
+  sky.addColorStop(0.54, '#88949f');
+  sky.addColorStop(1, '#414a50');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 512, 256);
+  const random = mulberry32(147);
+  for (let x = 0; x < 512; x += 5) {
+    ctx.fillStyle = random() < .6 ? '#647789' : '#abbac6';
+    ctx.fillRect(x, 129 - random() * 24, 5, 50);
+  }
+  const probe = new THREE.CanvasTexture(canvas);
+  probe.colorSpace = THREE.SRGBColorSpace;
+  probe.mapping = THREE.EquirectangularReflectionMapping;
+  return probe;
+}
+
 export function createSkyDomeMaterial() {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
+    toneMapped: false,
     uniforms: {
       uTimeOfDay: { value: 0.44 },
+      uHorizon: { value: new THREE.Color() },
       uSunDir: { value: new THREE.Vector3(-0.7, 0.25, -0.65).normalize() },
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldDir;
       void main() {
         vec4 worldPos = modelMatrix * vec4(position, 1.0);
-        vWorldDir = normalize(worldPos.xyz);
+        vWorldDir = normalize(worldPos.xyz - cameraPosition);
         gl_Position = projectionMatrix * viewMatrix * worldPos;
       }
     `,
     fragmentShader: /* glsl */ `
       uniform float uTimeOfDay;
       uniform vec3 uSunDir;
+      uniform vec3 uHorizon;
       varying vec3 vWorldDir;
 
       float hash(vec3 p) {
@@ -291,35 +315,26 @@ export function createSkyDomeMaterial() {
         vec3 dir = normalize(vWorldDir);
         float h = clamp(dir.y, 0.0, 1.0);
 
-        // Keyframe palettes: Night (0.0), Golden Hour (0.42), Daylight (1.0)
-        vec3 nightZenith = vec3(0.025, 0.042, 0.095);
-        vec3 nightHorizon = vec3(0.095, 0.115, 0.195);
+        // Linear light. Match the same horizon color as the scene fog.
+        float dayWeight = smoothstep(0.44, 0.92, uTimeOfDay);
+        float nightWeight = 1.0 - smoothstep(0.06, 0.44, uTimeOfDay);
+        float duskWeight = 1.0 - dayWeight - nightWeight;
+        vec3 zenith = vec3(0.002, 0.004, 0.017) * nightWeight
+          + vec3(0.035, 0.075, 0.17) * duskWeight
+          + vec3(0.055, 0.21, 0.51) * dayWeight;
+        vec3 midSky = mix(vec3(0.20, 0.245, 0.37), vec3(0.16, 0.39, 0.72), dayWeight);
+        midSky = mix(midSky, vec3(0.008, 0.014, 0.046), nightWeight);
+        vec3 col = mix(uHorizon, midSky, 1.0 - exp(-h * 7.0));
+        col = mix(col, zenith, smoothstep(0.12, 0.95, h));
 
-        vec3 duskZenith = vec3(0.16, 0.27, 0.46);
-        vec3 duskHorizon = vec3(0.89, 0.56, 0.34);
-
-        vec3 dayZenith = vec3(0.24, 0.48, 0.78);
-        vec3 dayHorizon = vec3(0.73, 0.84, 0.93);
-
-        float duskWeight = smoothstep(0.0, 0.42, uTimeOfDay) * (1.0 - smoothstep(0.42, 0.92, uTimeOfDay));
-        float dayWeight = smoothstep(0.38, 1.0, uTimeOfDay);
-        float nightWeight = 1.0 - smoothstep(0.0, 0.44, uTimeOfDay);
-
-        vec3 zenith = nightZenith * nightWeight + duskZenith * duskWeight + dayZenith * dayWeight;
-        vec3 horizon = nightHorizon * nightWeight + duskHorizon * duskWeight + dayHorizon * dayWeight;
-
-        float horizonCurve = pow(1.0 - h, 2.35);
-        vec3 col = mix(zenith, horizon, horizonCurve);
-
-        // Directional solar halo over the Arabian Gulf
         float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
         float sunVis = smoothstep(0.12, 0.45, uTimeOfDay);
         vec3 sunGlowColor = mix(vec3(1.0, 0.52, 0.22), vec3(1.0, 0.96, 0.86), dayWeight);
         col += sunGlowColor * pow(sunAmt, 12.0) * (0.42 * duskWeight + 0.18 * dayWeight) * sunVis;
-        col += sunGlowColor * smoothstep(0.9985, 0.9997, sunAmt) * 1.35 * sunVis;
+        col += sunGlowColor * smoothstep(0.99996, 0.999994, sunAmt) * 4.0 * sunVis;
 
         // Warm urban light-pollution glow near night horizon
-        col += vec3(0.22, 0.14, 0.08) * pow(1.0 - h, 5.0) * nightWeight;
+        col += vec3(0.012, 0.008, 0.004) * pow(1.0 - h, 5.0) * nightWeight;
 
         // Subtle starfield at high elevation during night
         if (nightWeight > 0.05 && h > 0.18) {
@@ -332,6 +347,7 @@ export function createSkyDomeMaterial() {
         }
 
         gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
       }
     `,
   });

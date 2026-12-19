@@ -6,7 +6,7 @@
  *
  * When `VITE_GOOGLE_MAPS_3D_TILES_KEY` is configured in `.env`, PropView GTA
  * streams live OGC 3D Tiles (`https://tile.googleapis.com/v1/3dtiles/root.json`)
- * and positions the virtual balcony camera at the exact condo suite elevation
+ * and positions the virtual balcony camera at an estimated condo suite elevation
  * (`groundElevationMeters + floorNumber * 3.05`) and balcony compass bearing.
  * When unset (zero-cost fallback), `DubaiWindowScene` renders the procedural
  * Mississauga/Toronto 3D corridor with zero API billing.
@@ -73,6 +73,7 @@ export function computeSuiteViewPose({
   floor = 38,
   exposure = 'SE',
   slabHeightMeters = 3.05,
+  balcony = null,
 } = {}) {
   const base = GTA_NEIGHBOURHOOD_COORDS[neighbourhoodKey] || GTA_NEIGHBOURHOOD_COORDS['square-one'];
   const cleanExposure = String(exposure || 'SE')
@@ -88,18 +89,24 @@ export function computeSuiteViewPose({
       : base.groundElevationM;
   const safeFloor = Math.max(1, Math.min(95, Number(floor) || 38));
 
+  // A surveyed anchor is all-or-nothing. Never mix a building centroid with a measured eye point.
+  const calibrated = balcony && [balcony.lat, balcony.lng, balcony.eyeHeightAGL, balcony.bearingDeg].every(Number.isFinite)
+    && Math.abs(balcony.lat) <= 90 && Math.abs(balcony.lng) <= 180 && balcony.eyeHeightAGL > 0;
+  const eyeHeight = calibrated ? balcony.eyeHeightAGL : safeFloor * slabHeightMeters;
   return {
     label: label || base.label,
-    lat: resolvedLat,
-    lng: resolvedLng,
+    lat: calibrated ? balcony.lat : resolvedLat,
+    lng: calibrated ? balcony.lng : resolvedLng,
     groundElevationM: resolvedGroundM,
     floor: safeFloor,
     exposure: COMPASS_HEADINGS[cleanExposure] !== undefined ? cleanExposure : 'SE',
-    altitudeMetersMSL: +(resolvedGroundM + safeFloor * slabHeightMeters).toFixed(1),
-    aboveGroundMeters: +(safeFloor * slabHeightMeters).toFixed(1),
-    headingDeg,
+    altitudeMetersMSL: +(resolvedGroundM + eyeHeight).toFixed(1),
+    aboveGroundMeters: +eyeHeight.toFixed(2),
+    headingDeg: calibrated ? balcony.bearingDeg : headingDeg,
+    calibrated: Boolean(calibrated),
+    pitchDeg: calibrated && Number.isFinite(balcony.pitchDeg) ? Math.max(-80, Math.min(80, balcony.pitchDeg)) : -3,
+    fov: calibrated && Number.isFinite(balcony.fov) ? Math.max(25, Math.min(90, balcony.fov)) : 48,
     tilesRootEndpoint: 'https://tile.googleapis.com/v1/3dtiles/root.json',
-    isLive3DTilesConfigured: Boolean(import.meta.env?.VITE_GOOGLE_MAPS_3D_TILES_KEY),
   };
 }
 
@@ -173,15 +180,20 @@ export function computeGtaSeasonalSunModifiers(season = 'summer') {
  * Computes normalized ENU sun direction vector for 43.6° N afternoon -> sunset -> night slider.
  */
 export function computeGtaSunVectorEnu(normTime = 0.44, season = 'summer') {
-  const mod = computeGtaSeasonalSunModifiers(season);
-  const clamped = Math.max(0, Math.min(1, normTime));
-  // t=0.92 maps near solar noon (180° S); t=0.44 maps to golden hour sunset; t=0.06 below horizon
-  const sunElevDeg =
-    clamped < 0.2
-      ? -12 + (clamped / 0.2) * 10
-      : ((clamped - 0.2) / 0.8) * mod.maxSolarElevDeg;
-  const azProgress = Math.max(0, Math.min(1, (1.0 - clamped) / 0.65));
-  const azDeg = mod.noonAzimuthDeg + (mod.sunsetAzimuthDeg - mod.noonAzimuthDeg) * azProgress;
+  // Representative solstices at 43.6° N. Map the three UI stops to night,
+  // sunset and solar noon. This models a direction, not building occlusion.
+  const t = Math.max(0, Math.min(1, normTime));
+  const lat = 43.6 * Math.PI / 180;
+  const declination = (season === 'winter' ? -1 : 1) * 23.44 * Math.PI / 180;
+  const sunset = Math.acos(-Math.tan(lat) * Math.tan(declination));
+  const hourAngle = t < 0.44
+    ? sunset + (0.44 - t) * 0.85
+    : sunset * (0.92 - t) / 0.48;
+  const sinElev = Math.sin(lat) * Math.sin(declination)
+    + Math.cos(lat) * Math.cos(declination) * Math.cos(hourAngle);
+  const sunElevDeg = Math.asin(sinElev) * 180 / Math.PI;
+  const azDeg = 180 + Math.atan2(Math.sin(hourAngle),
+    Math.cos(hourAngle) * Math.sin(lat) - Math.tan(declination) * Math.cos(lat)) * 180 / Math.PI;
 
   const azRad = (azDeg * Math.PI) / 180;
   const elRad = (sunElevDeg * Math.PI) / 180;

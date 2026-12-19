@@ -11,6 +11,7 @@ import {
   createRoadTexture,
   createSandstoneFacadeTextures,
   createSkyDomeMaterial,
+  createSkyProbe,
 } from './textures.js';
 
 const REGION_CAMERA_PRESETS = {
@@ -45,7 +46,7 @@ const REGION_CAMERA_PRESETS = {
 };
 
 export class DubaiWindowScene {
-  constructor({ container, manifest, onHoverBuilding, onSelectBuilding, onTilesAttribution }) {
+  constructor({ container, manifest, onHoverBuilding, onSelectBuilding, onTilesAttribution, onSceneStatus }) {
     this.container = container;
     this.manifest = manifest;
     this.regionId = manifest.regionId || 'dubai';
@@ -53,6 +54,12 @@ export class DubaiWindowScene {
     this.onHoverBuilding = onHoverBuilding;
     this.onSelectBuilding = onSelectBuilding;
     this.onTilesAttribution = onTilesAttribution;
+    this.onSceneStatus = onSceneStatus;
+    this.motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this._animate = this._animate.bind(this);
+    this.invalidate = () => {
+      if (!this._raf && !document.hidden) this._raf = requestAnimationFrame(this._animate);
+    };
 
     this.timeOfDay = 0.44;
     this.hoveredId = null;
@@ -74,18 +81,12 @@ export class DubaiWindowScene {
     this.pointer = new THREE.Vector2(-999, -999);
     this.pointerDownPos = { x: 0, y: 0 };
     this.raycaster = new THREE.Raycaster();
-    this.clock = new THREE.Clock();
-
     this._initRendererAndScene();
     this._initLighting();
     this._buildSkyDome();
-    this._rebuildWorldForManifest(manifest);
     this._initGoogleTilesIfConfigured();
     this._bindEvents();
-
     this.setTimeOfDay(this.timeOfDay);
-    this._animate = this._animate.bind(this);
-    this._raf = requestAnimationFrame(this._animate);
   }
 
   _initRendererAndScene() {
@@ -95,14 +96,13 @@ export class DubaiWindowScene {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer: true,
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
@@ -167,11 +167,11 @@ export class DubaiWindowScene {
   _initGoogleTilesIfConfigured() {
     const apiKey = import.meta.env?.VITE_GOOGLE_MAPS_3D_TILES_KEY;
     if (this.regionId !== 'gta' || !apiKey) {
-      this._disposeGoogleTiles();
+      this._showPreview('Generated preview');
       return;
     }
 
-    this._disposeGoogleTiles();
+    this._setStatus('loading');
     const initialBuilding = this.manifest?.buildings?.[0] || null;
     const initialPose = this._getPoseForBuilding(initialBuilding);
     this.activeGeoPose = initialPose;
@@ -184,33 +184,68 @@ export class DubaiWindowScene {
         renderer: this.renderer,
         initialPose,
         onAttributionChange: (text) => this.onTilesAttribution?.(text),
-        onFallback: (reason) => {
-          console.warn('Google 3D Tiles unavailable, switching to procedural GTA skyline:', reason);
-          this._disposeGoogleTiles();
-          this.flyToCameraPreset(this.activeCameraPreset || 'window');
-        },
+        onStatus: status => this._setStatus(status),
+        invalidate: this.invalidate,
+        onFallback: reason => this._showPreview('Generated preview · ' + reason),
       });
-
       this.isLiveTilesActive = true;
-      if (this.worldGroup) this.worldGroup.visible = false;
-      this.camera.fov = 35;
+      this.renderer.shadowMap.enabled = false;
+      this.camera.fov = initialPose.fov;
       this.camera.near = 1.0;
       this.camera.far = 25000;
       this.camera.updateProjectionMatrix();
       this.controls.minDistance = 12;
       this.controls.maxDistance = 2400;
+      this.controls.maxPolarAngle = Math.PI * 0.97;
+      this.scene.fog.density = 0.000125;
       if (this.renderer) this.renderer.toneMappingExposure = 1.02;
       if (this.skyDome) this.skyDome.scale.setScalar(20);
-      if (this.scene?.fog) this.scene.fog.density = 0.00004;
 
       const presets = this.googleTilesLayer.getCameraPresetsForPose(initialPose);
+      this._configureView(presets.window);
       this.camera.position.copy(presets.window.position);
       this.controls.target.copy(presets.window.target);
       this.controls.update();
     } catch (err) {
-      console.warn('Failed to initialize Google 3D Tiles, using procedural GTA skyline:', err);
-      this._disposeGoogleTiles();
+      console.warn('Unable to initialize 3D tiles', err.name);
+      this._showPreview('Generated preview · Map unavailable');
     }
+  }
+
+  _setStatus(status, message) {
+    if (status === this.status && message === this.statusMessage) return;
+    this.status = status;
+    this.statusMessage = message;
+    this.onSceneStatus?.(status, message);
+    clearTimeout(this.loadTimeout);
+    if (status === 'loading') {
+      this.loadTimeout = setTimeout(() => this._showPreview('Generated preview · Map timed out'), 30000);
+    }
+  }
+
+  _showPreview(message) {
+    this._disposeGoogleTiles();
+    this._setStatus('preview', message);
+    this._rebuildWorldForManifest(this.manifest);
+    this._updateTraffic(0);
+    this.scene.environment = createSkyProbe();
+    this.setTimeOfDay(this.timeOfDay);
+    const preset = REGION_CAMERA_PRESETS[this.regionId][this.activeCameraPreset];
+    this.cameraTween = null;
+    this.camera.position.copy(preset.position);
+    this.controls.target.copy(preset.target);
+    this.controls.update();
+    this.invalidate();
+  }
+
+  _configureView(preset) {
+    const suite = this.activeCameraPreset === 'window';
+    this.eye = suite ? preset.position : null;
+    this.controls.enablePan = !suite;
+    this.controls.enableZoom = !suite;
+    this.controls.rotateSpeed = suite ? -0.45 : 1;
+    this.camera.fov = suite ? this.activeGeoPose.fov : 35;
+    this.camera.updateProjectionMatrix();
   }
 
   _disposeGoogleTiles() {
@@ -219,7 +254,11 @@ export class DubaiWindowScene {
       this.googleTilesLayer = null;
     }
     this.isLiveTilesActive = false;
-    if (this.worldGroup) this.worldGroup.visible = true;
+    this.eye = null;
+    this.controls.enablePan = this.controls.enableZoom = true;
+    this.controls.rotateSpeed = 1;
+    this.controls.maxPolarAngle = Math.PI * 0.488;
+    this.renderer.shadowMap.enabled = true;
     if (this.camera) {
       this.camera.fov = 43;
       this.camera.near = 0.5;
@@ -245,6 +284,7 @@ export class DubaiWindowScene {
       this.activeCameraPreset = 'window';
       this.googleTilesLayer.setVantageMode('window');
       const presets = this.googleTilesLayer.getCameraPresetsForPose(pose);
+      this._configureView(presets.window);
       this._startCameraTween(presets.window.position, presets.window.target);
     }
   }
@@ -255,11 +295,10 @@ export class DubaiWindowScene {
     this.hoveredId = null;
     this.selectedId = null;
     this._disposeGoogleTiles();
-    this._rebuildWorldForManifest(manifest);
+    this.activeCameraPreset = 'window';
+    this.cameraTween = null;
+    this._clearWorldGroup();
     this._initGoogleTilesIfConfigured();
-    if (!this.isLiveTilesActive) {
-      this.flyToCameraPreset('window');
-    }
     this.setTimeOfDay(this.timeOfDay);
   }
 
@@ -270,10 +309,23 @@ export class DubaiWindowScene {
 
   _clearWorldGroup() {
     if (this.worldGroup) {
+      const resources = new Set();
+      this.worldGroup.traverse(obj => {
+        if (obj.isInstancedMesh) resources.add(obj);
+        if (obj.geometry) resources.add(obj.geometry);
+        for (const mat of [obj.material].flat()) {
+          if (!mat) continue;
+          resources.add(mat);
+          for (const v of Object.values(mat)) if (v?.isTexture) resources.add(v);
+        }
+      });
+      for (const resource of resources) resource.dispose();
       this.scene.remove(this.worldGroup);
+      this.scene.environment?.dispose();
+      this.scene.environment = null;
+      this.gtaGroundMat = this.gulfWaterMat = null;
     }
-    this.worldGroup = new THREE.Group();
-    this.scene.add(this.worldGroup);
+    this.worldGroup = null;
     this.interactiveMeshes = [];
     this.buildingGroups.clear();
     this.emissiveMaterials = [];
@@ -287,7 +339,8 @@ export class DubaiWindowScene {
   }
 
   _rebuildWorldForManifest(manifest) {
-    this._clearWorldGroup();
+    this.worldGroup = new THREE.Group();
+    this.scene.add(this.worldGroup);
     if ((manifest.regionId || 'dubai') === 'gta') {
       this._buildGtaMississaugaTorontoWorld();
     } else {
@@ -337,7 +390,7 @@ export class DubaiWindowScene {
     });
     const lakeOntario = new THREE.Mesh(new THREE.PlaneGeometry(1400, 900), this.gulfWaterMat);
     lakeOntario.rotation.x = -Math.PI / 2;
-    lakeOntario.position.set(220, 0.24, -275);
+    lakeOntario.position.set(0, 0.04, -608);
     this.worldGroup.add(lakeOntario);
 
     // Waterfront shoreline boardwalk strip
@@ -346,7 +399,7 @@ export class DubaiWindowScene {
       new THREE.MeshStandardMaterial({ color: 0xbdb7aa, roughness: 0.85 })
     );
     shoreline.rotation.x = -Math.PI / 2;
-    shoreline.position.set(200, 0.28, -112);
+    shoreline.position.set(0, 0.08, -157);
     this.worldGroup.add(shoreline);
 
     // 1. Iconic Twisting "Absolute World" ('Marilyn Monroe') Twin Elliptical Towers (Square One!)
@@ -388,7 +441,7 @@ export class DubaiWindowScene {
       }),
       1.1
     );
-    const sq1Pod = new THREE.Mesh(new THREE.BoxGeometry(40, 7.5, 30), podMat);
+    const sq1Pod = this._buildingBox(40, 7.5, 30, podMat);
     sq1Pod.position.set(-5, 3.75, -10);
     sq1Pod.castShadow = true;
     sq1Pod.receiveShadow = true;
@@ -441,6 +494,17 @@ export class DubaiWindowScene {
     this._buildGtaTrafficAndLrt();
   }
 
+  _buildingBox(width, height, depth, facade) {
+    // Merge adjacent face groups so a solid roof does not require six draw calls.
+    const geometry = new THREE.BoxGeometry(width, height, depth);
+    geometry.clearGroups();
+    geometry.addGroup(0, 12, 0);
+    geometry.addGroup(12, 12, 1);
+    geometry.addGroup(24, 12, 0);
+    const roof = new THREE.MeshStandardMaterial({ color: 0x879097, roughness: 0.9 });
+    return new THREE.Mesh(geometry, [facade, roof]);
+  }
+
   _createTwistingAbsoluteTower({
     buildingId,
     x,
@@ -458,8 +522,8 @@ export class DubaiWindowScene {
 
     const tex = createCurtainWallTextures({
       seed,
-      cols: 16,
-      rows: 8,
+      cols: 36,
+      rows: 2,
       glassTint: '#789bb0',
       glassDark: '#233846',
       slabColor: '#e5e3dc',
@@ -483,10 +547,10 @@ export class DubaiWindowScene {
     });
 
     const podiumH = 7.5;
-    const slices = 28;
+    const slices = Math.ceil(floors / 2);
     const sliceH = (totalHeight - podiumH) / slices;
-    const cylGeo = new THREE.CylinderGeometry(1, 1, sliceH * 0.96, 24);
-    const balconyGeo = new THREE.CylinderGeometry(1.13, 1.13, 0.28, 24);
+    const cylGeo = new THREE.CylinderGeometry(1, 1, sliceH, 48, 1, true);
+    const balconyGeo = new THREE.CylinderGeometry(1.10, 1.10, 0.20, 48);
 
     for (let s = 0; s < slices; s++) {
       const frac = s / (slices - 1);
@@ -510,6 +574,11 @@ export class DubaiWindowScene {
       group.add(balcMesh);
     }
 
+    const roof = new THREE.Mesh(balconyGeo, slabMat);
+    roof.position.y = totalHeight;
+    roof.scale.copy(group.children.at(-1).scale);
+    roof.rotation.y = THREE.MathUtils.degToRad(totalTwistDeg);
+    group.add(roof);
     const highlightMats = [slabMat];
     if (addBeacon) {
       const pinMat = new THREE.MeshStandardMaterial({
@@ -556,7 +625,7 @@ export class DubaiWindowScene {
     );
     const slabMat = new THREE.MeshStandardMaterial({ color: 0xebe8e0, roughness: 0.5 });
 
-    const core = new THREE.Mesh(new THREE.BoxGeometry(width, totalHeight, depth), bodyMat);
+    const core = this._buildingBox(width, totalHeight, depth, bodyMat);
     core.position.y = totalHeight / 2;
     core.castShadow = true;
     core.receiveShadow = true;
@@ -687,7 +756,7 @@ export class DubaiWindowScene {
       { x: cx + 48, z: cz - 10, w: 16, h: 80, d: 15 }, // CIBC Square
     ];
     for (const tt of torontoTowers) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(tt.w, tt.h, tt.d), finMat);
+      const m = this._buildingBox(tt.w, tt.h, tt.d, finMat);
       m.position.set(tt.x, tt.h / 2, tt.z);
       m.castShadow = true;
       m.receiveShadow = true;
@@ -825,7 +894,7 @@ export class DubaiWindowScene {
       { x: 38, z: -26, w: 18, h: 42, d: 16 },
     ];
     for (const b of blocks) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), midMat);
+      const mesh = this._buildingBox(b.w, b.h, b.d, midMat);
       mesh.position.set(b.x, b.h / 2, b.z);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -1275,6 +1344,7 @@ export class DubaiWindowScene {
   setTimeOfDay(value) {
     this.timeOfDay = THREE.MathUtils.clamp(value, 0, 1);
     const t = this.timeOfDay;
+    this.invalidate();
 
     let sunDir;
     if (this.isLiveTilesActive && this.regionId === 'gta') {
@@ -1319,11 +1389,11 @@ export class DubaiWindowScene {
     this.hemiLight.groundColor.setHex(0x7a6852).lerp(new THREE.Color(0x1b1714), nightFactor);
     this.hemiLight.intensity = THREE.MathUtils.lerp(0.42, 1.15, t);
 
-    const fogCol = new THREE.Color(0x14192b)
-      .multiplyScalar(nightFactor)
-      .add(new THREE.Color(0xd78f63).multiplyScalar(duskFactor))
-      .add(new THREE.Color(0xc5dae9).multiplyScalar(dayFactor));
-    this.scene.fog.color.copy(fogCol);
+    this.scene.environmentIntensity = THREE.MathUtils.lerp(0.12, 1.1, t);
+    const horizon = this.scene.fog.color.setHex(0x1e2b46)
+      .lerp(new THREE.Color(0xffc599), THREE.MathUtils.smoothstep(t, 0.06, 0.44))
+      .lerp(new THREE.Color(0xc5ddee), THREE.MathUtils.smoothstep(t, 0.44, 0.92));
+    this.skyMat.uniforms.uHorizon.value.copy(horizon);
 
     if (this.gulfWaterMat) {
       this.gulfWaterMat.color
@@ -1333,7 +1403,7 @@ export class DubaiWindowScene {
         .add(new THREE.Color(0x286a88).multiplyScalar(dayFactor));
     }
 
-    const windowGlow = THREE.MathUtils.lerp(0.05, 1.0, nightFactor + duskFactor * 0.42);
+    const windowGlow = 0.006 + nightFactor * 0.52 + duskFactor * 0.095;
     for (const mat of this.emissiveMaterials) {
       mat.emissiveIntensity = (mat.userData.baseEmissiveIntensity || 1.0) * windowGlow;
     }
@@ -1354,6 +1424,7 @@ export class DubaiWindowScene {
       this.googleTilesLayer.setVantageMode(this.activeCameraPreset);
       const presets = this.googleTilesLayer.getCameraPresetsForPose(this.activeGeoPose);
       const preset = presets[presetName] || presets.window;
+      this._configureView(preset);
       this._startCameraTween(preset.position, preset.target);
       return;
     }
@@ -1376,6 +1447,7 @@ export class DubaiWindowScene {
         groundElevationM: unitOverride?.groundElevationM ?? b.groundElevationM,
         label: b.shortName || b.name,
         floor: unitOverride?.floor ?? b.defaultFloor ?? b.units?.[0]?.floor ?? 38,
+        balcony: unitOverride?.balcony,
         exposure: unitOverride?.exposureCode ?? b.defaultExposure ?? 'SE',
       });
       this.focusSuitePose(pose);
@@ -1396,17 +1468,19 @@ export class DubaiWindowScene {
   }
 
   _startCameraTween(targetPos, targetLookAt) {
+    this.invalidate();
     this.cameraTween = {
       startPos: this.camera.position.clone(),
       endPos: targetPos.clone(),
       startTarget: this.controls.target.clone(),
       endTarget: targetLookAt.clone(),
       elapsed: 0,
-      duration: 0.92,
+      duration: this.motion.matches ? 0.001 : 0.92,
     };
   }
 
   _updateHighlightStates() {
+    this.invalidate();
     for (const [id, group] of this.buildingGroups.entries()) {
       const isActive = id === this.hoveredId || id === this.selectedId;
       const mats = group.userData.highlightMaterials || [];
@@ -1426,15 +1500,37 @@ export class DubaiWindowScene {
   _bindEvents() {
     const dom = this.renderer.domElement;
 
+    this.motion.addEventListener('change', this.invalidate);
+    document.addEventListener('visibilitychange', this.invalidate);
+    dom.addEventListener('webglcontextrestored', this.invalidate);
+    this.controls.addEventListener('change', () => {
+      if (this.eye && !this.cameraTween) {
+        // Convert orbit motion into a look-around at a fixed eye position.
+        this.controls.target.sub(this.camera.position).add(this.eye);
+        this.camera.position.copy(this.eye);
+      }
+      if (this.googleTilesLayer) {
+        this.googleTilesLayer.setMoving(true);
+        clearTimeout(this.refineTimer);
+        this.refineTimer = setTimeout(() => {
+          this.googleTilesLayer?.setMoving(false);
+          this.invalidate();
+        }, 250);
+      }
+      this.invalidate();
+    });
     this._onResize = () => {
       const w = this.container.clientWidth || window.innerWidth;
       const h = this.container.clientHeight || window.innerHeight;
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, w < 768 ? 1.5 : 2));
       this.renderer.setSize(w, h);
+      this.invalidate();
       this.googleTilesLayer?.onResize();
     };
     window.addEventListener('resize', this._onResize);
+    this._onResize();
 
     dom.addEventListener('pointermove', (e) => {
       const rect = dom.getBoundingClientRect();
@@ -1458,6 +1554,7 @@ export class DubaiWindowScene {
   }
 
   _pickBuilding(clientX, clientY, isClick) {
+    if (this.isLiveTilesActive) return;
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const hits = this.raycaster.intersectObjects(this.interactiveMeshes, false);
     const hitId = hits.length > 0 ? hits[0].object.userData.buildingId : null;
@@ -1552,18 +1649,19 @@ export class DubaiWindowScene {
     this.carTaillights.instanceMatrix.needsUpdate = true;
   }
 
-  _animate() {
-    this._raf = requestAnimationFrame(this._animate);
-    const dt = Math.min(this.clock.getDelta(), 0.05);
-    const elapsed = this.clock.elapsedTime;
-
-    for (const group of this.buildingGroups.values()) {
-      for (const child of group.children) {
-        if (child.userData.isBeacon) {
-          child.rotation.y = elapsed * 0.9;
-          child.position.y += Math.sin(elapsed * 2.2) * 0.004;
+  _animate(now) {
+    this._raf = null;
+    if (document.hidden) return;
+    const dt = Math.min((now - (this.lastFrame ?? now - 16)) / 1000, 0.05);
+    this.lastFrame = now;
+    const animatePreview = !this.isLiveTilesActive && !this.motion.matches;
+    if (animatePreview) {
+      for (const group of this.buildingGroups.values()) {
+        for (const child of group.children) {
+          if (child.userData.isBeacon) child.rotation.y = now * 0.0009;
         }
       }
+      this._updateTraffic(dt);
     }
 
     if (this.cameraTween) {
@@ -1575,13 +1673,10 @@ export class DubaiWindowScene {
       if (u >= 1) this.cameraTween = null;
     }
 
-    if (!this.isLiveTilesActive) {
-      this._updateTraffic(dt);
-    }
     this.controls.update();
-    if (this.isLiveTilesActive && this.googleTilesLayer) {
-      this.googleTilesLayer.update();
-    }
+    this.googleTilesLayer?.update();
+    this.skyDome.position.copy(this.camera.position);
+    if (animatePreview || this.cameraTween || this.googleTilesLayer?.fading) this.invalidate();
     this.renderer.render(this.scene, this.camera);
   }
 }

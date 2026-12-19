@@ -60,6 +60,8 @@
           <p class="brand-subtitle" id="project-subtitle">
             Click any condo tower to inspect 43.6° N balcony sun-views, iGUIDE floor plans, 16:9 MLS tours &amp; 9:16 Reels
           </p>
+          <span id="scene-status" role="status"></span>
+          <div id="tiles-attribution" class="tiles-attribution" hidden></div>
         </header>
 
         <nav class="hud-actions" aria-label="Studio and compliance tools">
@@ -81,14 +83,11 @@
         <nav id="tower-quick-nav" class="tower-rail" aria-label="Select a residence tower"></nav>
       </div>
 
-      <!-- Google Photorealistic 3D Tiles Mandatory Attribution (Visible Only When Live 3D Tiles Active) -->
-      <div id="tiles-attribution" class="tiles-attribution" hidden></div>
-
       <!-- Bottom-Left Solar Ephemeris, Season & Camera Scrubber HUD -->
       <section class="hud-bottombar" aria-label="Lighting, season, and camera controls">
         <div class="control-group lighting-group">
           <div class="control-header">
-            <span class="control-label">43.6° N BALCONY SUNLIGHT</span>
+            <span class="control-label" id="solar-label">Sun estimate</span>
             <span class="solar-clock" id="solar-clock-readout">20:52 EDT · Jun Summer Golden Hour</span>
           </div>
           <div class="lighting-controls-row">
@@ -129,7 +128,7 @@
               Suite View
             </button>
             <button type="button" id="cam-boulevard" class="chip-btn" data-cam="boulevard">
-              Street / LRT
+              Elevated
             </button>
             <button type="button" id="cam-aerial" class="chip-btn" data-cam="aerial">Aerial</button>
           </div>
@@ -211,11 +210,10 @@
               <video
                 id="walkthrough-video"
                 controls
-                autoplay
                 loop
                 muted
                 playsinline
-                preload="metadata"
+                preload="none"
               ></video>
               <span class="video-badge">16:9 · 1080p Photo-Locked Walkthrough</span>
               <div id="video-watermark-overlay" class="video-watermark" hidden>
@@ -246,7 +244,7 @@
                   loop
                   muted
                   playsinline
-                  preload="metadata"
+                  preload="none"
                 ></video>
                 <div id="reel-watermark-overlay" class="video-watermark" hidden>
                   PREVIEW · UNLOCK $79 CAD
@@ -377,11 +375,11 @@
               <div class="form-row-2">
                 <label class="form-field">
                   <span>Latitude (Optional GPS Override)</span>
-                  <input type="number" id="studio-lat" step="0.0001" placeholder="43.5939" />
+                  <input type="number" id="studio-lat" step="any" placeholder="43.5939" />
                 </label>
                 <label class="form-field">
                   <span>Longitude (Optional GPS Override)</span>
-                  <input type="number" id="studio-lng" step="0.0001" placeholder="-79.6352" />
+                  <input type="number" id="studio-lng" step="any" placeholder="-79.6352" />
                 </label>
               </div>
               <div class="form-field form-field-inline-action">
@@ -525,7 +523,6 @@
             <figure class="source-photo-figure">
               <img
                 id="source-window-img"
-                src="./media/photos/gta-window-source.jpg"
                 alt="Source window reference view of Mississauga Square One Absolute World towers and Lake Ontario horizon"
               />
               <figcaption id="source-photo-caption">

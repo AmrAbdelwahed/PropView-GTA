@@ -1071,24 +1071,28 @@ body.is-unbranded-mls.is-admin-mode .admin-only {
   display: none !important;
 }
 
+#scene-status {
+  display: block;
+  margin-top: 0.32rem;
+  color: var(--ink-secondary);
+  font: 0.75rem/1.35 var(--font-mono);
+}
+
 .tiles-attribution {
-  position: fixed;
-  right: 0.9rem;
-  bottom: 0.55rem;
-  z-index: 18;
-  max-width: min(520px, 60vw);
-  padding: 0.22rem 0.55rem;
-  border-radius: 5px;
-  background: hsla(28, 13%, 9%, 0.72);
-  border: 1px solid var(--border-subtle);
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  line-height: 1.3;
-  color: var(--ink-muted);
-  pointer-events: none;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
+  margin-top: 0.2rem;
+  font: 0.75rem/1.4 var(--font-sans);
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 960px) {
+  .lighting-controls-row, .control-header {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  #time-slider {
+    min-width: 100px;
+  }
 }
 
 .unbranded-banner {
@@ -1519,5 +1523,11 @@ body.is-unbranded-mls.is-admin-mode .admin-only {
   .brokerage-card {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip-btn, .tower-pill, .region-pill, .property-drawer, .media-tab, .unit-tab-btn {
+    transition: none;
   }
 }

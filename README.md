@@ -32,6 +32,17 @@ npm run preview
 
 ---
 
+### Rendering and verification
+
+The scene header reports loading, refining, live map or generated preview. Studio follows that same status. A missing key or an unavailable map can produce a generated preview. The checked-in Pages workflow supplies only the base path. For a configured local run use the ignored `.env.local` file and a browser-restricted `VITE_GOOGLE_MAPS_3D_TILES_KEY`. Vite exposes browser keys in the bundle.
+
+The live map preserves photographic lighting in Day. Golden and Night tint the imagery. Sun direction approximates representative GTA solstices and does not measure whether a neighboring tower blocks a window. The generated preview is illustrative.
+
+- Suite View rotates around one eye point on the live map. With only a building center and floor number, the estimate assumes 3.05 m per floor and a 24 m horizontal clearance along the exposure. Elevated and Aerial retain orbit controls.
+- To supply a measured position, set a unit's `balcony` object with numeric `lat`, `lng`, `eyeHeightAGL` (metres above local ground) and `bearingDeg` (clockwise from true north). Optional `pitchDeg` and vertical `fov` use degrees. Supply the local ground elevation in metres above mean sea level as `groundElevationM` on the unit or building. The regional geoid correction remains approximate.
+- Tile detail is reduced during motion and restored after 250 ms of stillness. The live scene stops drawing when stable. Generated traffic remains animated unless reduced motion is enabled.
+- Run `npm test` for camera, lighting, material and detail checks. Run `npm run test:browser` for the production build under the Pages subpath. It uses local synthetic glTF tiles, blocks external requests, and exercises the generated preview and HTTP failure path. It uses installed Chrome on Windows, `CHROME_PATH` if supplied, or a Playwright Chromium installation (`npx playwright install chromium`). Set `RENDER_OUTPUT` to a local directory to capture QA screenshots.
+
 ## 2. Deploy Privately on Vercel (Recommended)
 
 Vercel is the **fastest and easiest way to deploy privately for free** because Vercel's Hobby tier lets you import a **private GitHub repository** and lock the deployed URL behind **Vercel Authentication (Deployment Protection)** so only you (or invited team members) can open it.

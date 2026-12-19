@@ -13,74 +13,16 @@ const DEG2RAD = Math.PI / 180;
 // Approximate WGS84 geoid offset around Toronto / Mississauga (-32m) so ground sits cleanly near y = 0
 const GTA_GEOID_OFFSET_M = -32;
 
-const RELIGHT_GLSL_CHUNK = /* glsl */ `
-  vec3 pvDx = dFdx(vPropViewWorldPos);
-  vec3 pvDy = dFdy(vPropViewWorldPos);
-  vec3 pvCross = cross(pvDx, pvDy);
-  float pvCrossLen = length(pvCross);
-  vec3 pvN = pvCrossLen > 1e-6 ? (pvCross / pvCrossLen) : vec3(0.0, 1.0, 0.0);
-  vec3 pvToCam = cameraPosition - vPropViewWorldPos;
-  float pvDist = length(pvToCam);
-  vec3 pvV = pvDist > 1e-4 ? (pvToCam / pvDist) : vec3(0.0, 1.0, 0.0);
-  if (dot(pvN, pvV) < 0.0) pvN = -pvN;
-
-  // 1. Subtle filmic micro-contrast & +16% vibrance to cut flat aerial haze
-  float pvLum = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
-  vec3 pvSat = mix(vec3(pvLum), outgoingLight, 1.16);
-  outgoingLight = clamp((pvSat - 0.012) * 1.08 + 0.012, vec3(0.0), vec3(1.5));
-
-  // 2. Normalized 43.6 N phase weights
-  float pvNight = 1.0 - smoothstep(0.06, 0.56, uPvTimeOfDay);
-  float pvDusk = smoothstep(0.12, 0.44, uPvTimeOfDay) * (1.0 - smoothstep(0.44, 0.88, uPvTimeOfDay));
-  float pvDay = smoothstep(0.42, 1.0, uPvTimeOfDay);
-  float pvTotal = max(0.001, pvNight + pvDusk + pvDay);
-  pvNight /= pvTotal;
-  pvDusk /= pvTotal;
-  pvDay /= pvTotal;
-
-  // 3. Directional solar relief (stronger on vertical walls, gentler on flat rooftops/ground)
-  vec3 pvSunDir = normalize(uPvSunDir);
-  float pvIsWall = 1.0 - smoothstep(0.38, 0.78, abs(pvN.y));
-  float pvNdotL = clamp(dot(pvN, pvSunDir), 0.0, 1.0);
-  float pvSunDiff = smoothstep(0.0, 0.85, pvNdotL);
-
-  vec3 pvShadowTint = mix(vec3(0.56, 0.64, 0.78), vec3(0.20, 0.27, 0.44), pvNight);
-  vec3 pvSunTint = mix(
-    vec3(1.06, 1.02, 0.96),
-    mix(vec3(1.32, 0.84, 0.52), vec3(1.24, 0.78, 0.48), uPvWinter),
-    pvDusk
-  );
-  pvSunTint = mix(pvSunTint, vec3(0.32, 0.40, 0.60), pvNight);
-
-  float pvReliefStrength = mix(0.24, 0.74, pvIsWall);
-  vec3 pvLightMul = mix(vec3(1.0), mix(pvShadowTint, pvSunTint, pvSunDiff), pvReliefStrength);
-  outgoingLight *= pvLightMul;
-
-  // 4. Vertical facade specular glint & Fresnel sky rim
-  vec3 pvH = normalize(pvSunDir + pvV);
-  float pvSpec = pow(max(dot(pvN, pvH), 0.0), 28.0) * pvIsWall * (0.20 * pvDay + 0.36 * pvDusk);
-  float pvFresnel = pow(1.0 - max(dot(pvN, pvV), 0.0), 3.2) * pvIsWall;
-  vec3 pvSkyRimCol =
-    mix(vec3(0.55, 0.75, 0.98), vec3(0.95, 0.64, 0.42), pvDusk) * (0.10 * pvDay + 0.14 * pvDusk);
-  outgoingLight += pvSunTint * pvSpec + pvSkyRimCol * pvFresnel;
-
-  // 5. Night cobalt transformation + subtle warm vertical window sheen
-  float pvWindowBands = smoothstep(0.22, 0.68, fract(vPropViewWorldPos.y * 0.32));
-  float pvFacadeWarm =
-    pvIsWall * pvWindowBands * smoothstep(0.18, 0.62, pvLum) * (1.0 - smoothstep(0.85, 1.35, pvLum));
-  outgoingLight = mix(
-    outgoingLight,
-    outgoingLight * vec3(0.22, 0.29, 0.46) + vec3(1.05, 0.68, 0.32) * (0.24 * pvFacadeWarm),
-    pvNight
-  );
-
-  // 6. Height-aware distant aerial perspective toward the horizon
-  float pvHeightFade = 1.0 - smoothstep(40.0, 260.0, max(0.0, vPropViewWorldPos.y));
-  float pvHazeFactor = (1.0 - exp(-pvDist * 0.00018 * mix(0.55, 1.0, pvHeightFade))) * 0.62;
-  vec3 pvHazeColor = mix(vec3(0.68, 0.78, 0.88), vec3(0.84, 0.56, 0.38), pvDusk);
-  pvHazeColor = mix(pvHazeColor, vec3(0.07, 0.10, 0.18), pvNight);
-  outgoingLight = mix(outgoingLight, pvHazeColor, clamp(pvHazeFactor, 0.0, 0.55));
-`;
+// 0.5.5's initial auth.fetch tries to traverse even a JSON error as a tileset.
+// Its refresh path checks HTTP status before parsing and also obtains the session.
+class CheckedRootAuth extends GoogleCloudAuthPlugin {
+  fetchData(url, options) {
+    if (url === this.auth.authURL && !this.auth.sessionToken) {
+      return this.auth.refreshToken(options);
+    }
+    return super.fetchData(url, options);
+  }
+}
 
 export class Google3DTilesLayer {
   constructor({
@@ -91,6 +33,8 @@ export class Google3DTilesLayer {
     initialPose,
     onAttributionChange,
     onFallback,
+    onStatus,
+    invalidate,
   }) {
     this.apiKey = apiKey;
     this.scene = scene;
@@ -99,6 +43,10 @@ export class Google3DTilesLayer {
     this.pose = initialPose;
     this.onAttributionChange = onAttributionChange;
     this.onFallback = onFallback;
+    this.onStatus = onStatus;
+    this.invalidate = invalidate ?? (() => {});
+    this.moving = false;
+    this.fading = false;
 
     this.disposed = false;
     this.hasLoadedAnyTile = false;
@@ -106,14 +54,8 @@ export class Google3DTilesLayer {
     this.lastAttributionText = '';
     this.attributionsBuffer = [];
     this._resVec = new THREE.Vector2();
-    this.maxAnisotropy = Math.min(16, this.renderer.capabilities.getMaxAnisotropy?.() || 8);
-
-    // Shared real-time shader uniforms controlling every streamed tile material simultaneously
-    this.relightUniforms = {
-      uPvSunDir: { value: new THREE.Vector3(-0.7, 0.35, -0.6).normalize() },
-      uPvTimeOfDay: { value: 0.44 },
-      uPvWinter: { value: 0.0 },
-    };
+    this.materialColors = new Map();
+    this.tint = new THREE.Color();
 
     this.dracoLoader = new DRACOLoader();
     this.dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
@@ -124,7 +66,6 @@ export class Google3DTilesLayer {
 
     this.tiles = new TilesRenderer();
     this.tiles.setCamera(this.camera);
-    this._syncTileResolution();
 
     this.reorientationPlugin = new ReorientationPlugin({
       lat: latRad,
@@ -134,7 +75,7 @@ export class Google3DTilesLayer {
     });
 
     this.tiles.registerPlugin(
-      new GoogleCloudAuthPlugin({
+      new CheckedRootAuth({
         apiToken: this.apiKey,
         autoRefreshToken: true,
         // Keep manual high-detail errorTarget rather than Google's conservative default (20)
@@ -151,13 +92,9 @@ export class Google3DTilesLayer {
     );
     this.tiles.registerPlugin(this.reorientationPlugin);
 
-    // Maximum crispness HiDPI LOD + deep LRU cache and parallel queues
-    const isCompact = (typeof window !== 'undefined' ? window.innerWidth : 1280) < 768;
-    this.tiles.errorTarget = isCompact ? 6 : 2.5;
+    this.onResize();
     this.tiles.lruCache.minSize = 1200;
     this.tiles.lruCache.maxSize = 2000;
-    this.tiles.downloadQueue.maxJobs = 16;
-    this.tiles.parseQueue.maxJobs = 8;
 
     // Refined suite marker (shown in Street/LRT and Aerial vantages; hidden during Suite View)
     this.markerGroup = this._buildSuiteMarkerGroup();
@@ -210,68 +147,50 @@ export class Google3DTilesLayer {
     return group;
   }
 
-  _patchTileMaterial(mat) {
-    if (!mat || mat.userData.pvRelitPatched) return;
-    mat.userData.pvRelitPatched = true;
-
-    const prevCompile = mat.onBeforeCompile;
-    const prevKey = mat.customProgramCacheKey;
-    mat.customProgramCacheKey = () => `${prevKey ? prevKey.call(mat) : ''}-pv-relight-v1`;
-    mat.onBeforeCompile = (shader, renderer) => {
-      if (prevCompile) prevCompile.call(mat, shader, renderer);
-      shader.uniforms.uPvSunDir = this.relightUniforms.uPvSunDir;
-      shader.uniforms.uPvTimeOfDay = this.relightUniforms.uPvTimeOfDay;
-      shader.uniforms.uPvWinter = this.relightUniforms.uPvWinter;
-
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vPropViewWorldPos;')
-        .replace(
-          '#include <project_vertex>',
-          '#include <project_vertex>\nvec4 pvWorldPos = modelMatrix * vec4( transformed, 1.0 );\nvPropViewWorldPos = pvWorldPos.xyz;'
-        );
-
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          '#include <common>',
-          '#include <common>\nvarying vec3 vPropViewWorldPos;\nuniform vec3 uPvSunDir;\nuniform float uPvTimeOfDay;\nuniform float uPvWinter;'
-        )
-        .replace('#include <opaque_fragment>', `${RELIGHT_GLSL_CHUNK}\n#include <opaque_fragment>`);
-    };
-    mat.needsUpdate = true;
-  }
-
   _bindTileEvents() {
-    this._onLoadModel = ({ scene: tileScene }) => {
-      if (this.disposed || !tileScene) return;
-      this.hasLoadedAnyTile = true;
-      tileScene.traverse((obj) => {
-        if (!obj.isMesh || !obj.material) return;
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const mat of mats) {
-          if (!mat) continue;
-          if (mat.map) {
+    // Retain the source texture and the renderer's fade shader. Photographic
+    // surfaces already contain illumination, including shadows and highlights.
+    this._onLoadModel = ({ scene }) => {
+      if (this.disposed || !scene) return;
+      scene.traverse(obj => {
+        if (!obj.isMesh) return;
+        for (const mat of [obj.material].flat()) {
+          if (!mat?.color || this.materialColors.has(mat)) continue;
+          const original = mat.color.clone();
+          this.materialColors.set(mat, original);
+          mat.color.multiply(this.tint);
+          if (mat.isMeshBasicMaterial) mat.toneMapped = false;
+          if (mat.map && !mat.map.isCompressedTexture) {
             mat.map.generateMipmaps = true;
             mat.map.minFilter = THREE.LinearMipmapLinearFilter;
-            mat.map.magFilter = THREE.LinearFilter;
             mat.map.anisotropy = this.maxAnisotropy;
             mat.map.needsUpdate = true;
           }
-          this._patchTileMaterial(mat);
         }
+      });
+      this.invalidate();
+    };
+    this._onDisposeModel = ({ scene }) => {
+      scene?.traverse(obj => {
+        if (obj.isMesh) for (const mat of [obj.material].flat()) this.materialColors.delete(mat);
       });
     };
 
     this._onUpdateAfter = () => {
-      if (this.disposed || !this.onAttributionChange) return;
+      if (this.disposed) return;
+      const visible = this.tiles.visibleTiles.size > 0;
+      if (visible) this.hasLoadedAnyTile = true;
+      const refining = this.tiles.isLoading || this.fading || this.moving;
+      this.onStatus?.(!visible ? 'loading' : refining ? 'refining' : 'live');
       this.attributionsBuffer.length = 0;
       this.tiles.getAttributions(this.attributionsBuffer);
       const textParts = this.attributionsBuffer
         .filter((a) => a && a.type === 'string' && a.value)
         .map((a) => a.value);
-      const joined = textParts.join(' · ') || 'Google Photorealistic 3D Tiles';
+      const joined = visible ? ['Google Maps', ...textParts].join(' · ') : '';
       if (joined !== this.lastAttributionText) {
         this.lastAttributionText = joined;
-        this.onAttributionChange(joined);
+        this.onAttributionChange?.(joined);
       }
     };
 
@@ -280,14 +199,22 @@ export class Google3DTilesLayer {
       const isRootError = event?.tile === null;
       this.tileFailureCount += 1;
       if (isRootError || (!this.hasLoadedAnyTile && this.tileFailureCount >= 4)) {
-        const msg = event?.error?.message || 'Google 3D Tiles root fetch failed';
-        this.onFallback?.(msg);
+        this.onFallback?.('Tile service unavailable');
+      } else {
+        this.invalidate();
       }
     };
-
-    this.tiles.addEventListener('load-model', this._onLoadModel);
-    this.tiles.addEventListener('update-after', this._onUpdateAfter);
-    this.tiles.addEventListener('load-error', this._onLoadError);
+    this.events = {
+      'load-model': this._onLoadModel,
+      'dispose-model': this._onDisposeModel,
+      'update-after': this._onUpdateAfter,
+      'load-error': this._onLoadError,
+      'needs-update': this.invalidate,
+      'needs-render': this.invalidate,
+      'fade-start': () => { this.fading = true; this.invalidate(); },
+      'fade-end': () => { this.fading = false; this.invalidate(); },
+    };
+    for (const [type, listener] of Object.entries(this.events)) this.tiles.addEventListener(type, listener);
   }
 
   setLocationPose(pose) {
@@ -306,7 +233,7 @@ export class Google3DTilesLayer {
       this.reorientationPlugin.transformLatLonHeightToOrigin(latRad, lonRad, baseHeight);
     }
 
-    const suiteY = Math.max(8, pose.aboveGroundMeters ?? 116);
+    const suiteY = pose.aboveGroundMeters ?? 116;
     if (this.markerGroup) {
       this.markerGroup.position.set(0, suiteY, 0);
     }
@@ -319,19 +246,23 @@ export class Google3DTilesLayer {
   }
 
   /**
-   * Computes non-clipping balcony, street, and aerial cameras in ReorientationPlugin's local ENU frame.
+   * Computes balcony, elevated, and aerial cameras in ReorientationPlugin's local ENU frame.
    * Frames the architectural horizon cleanly to highlight surrounding condo towers & skyline.
    */
   getCameraPresetsForPose(pose = this.pose) {
-    const suiteY = Math.max(12, pose?.aboveGroundMeters ?? 116);
+    const suiteY = pose?.aboveGroundMeters ?? 116;
     const { dx, dz } = compassHeadingToEnuVector(pose?.headingDeg ?? 90);
     const sideX = -dz;
     const sideZ = dx;
 
+    // For centroid-only listings keep an estimated clearance from the facade.
+    const offset = pose?.calibrated ? 0 : 24;
+    const eye = new THREE.Vector3(dx * offset, suiteY, dz * offset);
+    const pitch = (pose?.pitchDeg ?? -3) * DEG2RAD;
     return {
       window: {
-        position: new THREE.Vector3(dx * 42, suiteY + 18, dz * 42),
-        target: new THREE.Vector3(dx * 420, suiteY + 4, dz * 420),
+        position: eye,
+        target: eye.clone().addScaledVector(new THREE.Vector3(dx, Math.tan(pitch), dz), 100),
       },
       boulevard: {
         position: new THREE.Vector3(
@@ -353,16 +284,21 @@ export class Google3DTilesLayer {
   }
 
   /**
-   * Updates real-time architectural relighting shader uniforms and 3D sun-azimuth indicator
-   * for true 43.6° N time-of-day & seasonal sunlight.
+   * Updates the photographic tint and 3D sun-azimuth indicator
+   * for the illustrative seasonal preview.
    */
   setSolarGrading(timeOfDay = 0.44, season = 'summer') {
     const t = THREE.MathUtils.clamp(timeOfDay, 0, 1);
     const sunVec = computeGtaSunVectorEnu(t, season);
 
-    this.relightUniforms.uPvSunDir.value.set(sunVec.x, sunVec.y, sunVec.z).normalize();
-    this.relightUniforms.uPvTimeOfDay.value = t;
-    this.relightUniforms.uPvWinter.value = season === 'winter' ? 1.0 : 0.0;
+    // Linear RGB multipliers. Daylight is neutral. Dusk and night are illustrative.
+    const olderTint = this.tint.clone();
+    this.tint.setRGB(0.075, 0.105, 0.18)
+      .lerp(new THREE.Color(1.0, 0.81, 0.70), THREE.MathUtils.smoothstep(t, 0.06, 0.44))
+      .lerp(new THREE.Color(1, 1, 1), THREE.MathUtils.smoothstep(t, 0.44, 0.85));
+    if (!olderTint.equals(this.tint)) {
+      for (const [material, base] of this.materialColors) material.color.copy(base).multiply(this.tint);
+    }
 
     if (this.sunRayBeam) {
       const dir = new THREE.Vector3(sunVec.x, Math.max(0.05, sunVec.y), sunVec.z).normalize();
@@ -376,11 +312,18 @@ export class Google3DTilesLayer {
     }
   }
 
+  setMoving(moving) {
+    this.moving = moving;
+    this.tiles.errorTarget = this.compact ? (moving ? 10 : 6) : (moving ? 6 : 2.5);
+  }
+
   onResize() {
     if (this.disposed) return;
-    if (typeof window !== 'undefined') {
-      this.tiles.errorTarget = window.innerWidth < 768 ? 6 : 2.5;
-    }
+    this.compact = this.renderer.domElement.clientWidth < 768;
+    this.tiles.downloadQueue.maxJobsPerOrigin = this.compact ? 6 : 12;
+    this.tiles.parseQueue.maxJobs = this.compact ? 2 : 4;
+    this.maxAnisotropy = Math.min(this.compact ? 4 : 8, this.renderer.capabilities.getMaxAnisotropy());
+    this.setMoving(this.moving);
     this._syncTileResolution();
   }
 
@@ -393,9 +336,8 @@ export class Google3DTilesLayer {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    this.tiles.removeEventListener('load-model', this._onLoadModel);
-    this.tiles.removeEventListener('update-after', this._onUpdateAfter);
-    this.tiles.removeEventListener('load-error', this._onLoadError);
+    for (const [type, listener] of Object.entries(this.events)) this.tiles.removeEventListener(type, listener);
+    this.materialColors.clear();
 
     this.scene.remove(this.tiles.group);
     if (this.markerGroup) {
