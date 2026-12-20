@@ -247,7 +247,11 @@ export class Google3DTilesLayer {
   // Lend the live session and its tile cache to the detail viewer. Only
   // one camera participates in tile traversal and screen-error selection.
   attachOverlay({scene, camera, origin, mask}) {
-    this.overlay = {camera:this.camera, pose:this.pose, restore:new Map(), mask};
+    const {loadAncestors,loadSiblings} = this.tiles;
+    this.overlay = {camera:this.camera, pose:this.pose, restore:new Map(), mask, loadAncestors, loadSiblings};
+    // Queue visible leaves nearest the camera first. The default traversal
+    // also fetches every ancestor and its siblings across the skyline.
+    this.tiles.loadAncestors = this.tiles.loadSiblings = false;
     for (const mat of this.materialColors.keys()) this.overlay.restore.set(mat, mask(mat));
     this.switchCamera(camera);
     this.setLocationPose(origin);
@@ -265,8 +269,10 @@ export class Google3DTilesLayer {
 
   releaseOverlay() {
     if (!this.overlay) return;
-    const {camera, pose, restore} = this.overlay;
+    const {camera, pose, restore, loadAncestors, loadSiblings} = this.overlay;
     this.overlay = null;
+    this.tiles.loadAncestors = loadAncestors;
+    this.tiles.loadSiblings = loadSiblings;
     for (const undo of restore.values()) undo();
     this.scene.add(this.tiles.group);
     this.switchCamera(camera);
@@ -348,6 +354,12 @@ export class Google3DTilesLayer {
 
   setMoving(moving) {
     this.moving = moving;
+    if (this.overlay) {
+      // Budget the context by vertical field of view, including high-DPI
+      // displays. A stable target avoids reloading the skyline on every drag.
+      this.tiles.errorTarget = Math.max(this.compact ? 8 : 6, this._resVec.y / 135);
+      return;
+    }
     this.tiles.errorTarget = this.compact ? (moving ? 10 : 6) : (moving ? 6 : 2.5);
   }
 
@@ -357,8 +369,8 @@ export class Google3DTilesLayer {
     this.tiles.downloadQueue.maxJobsPerOrigin = this.compact ? 6 : 12;
     this.tiles.parseQueue.maxJobs = this.compact ? 2 : 4;
     this.maxAnisotropy = Math.min(this.compact ? 4 : 8, this.renderer.capabilities.getMaxAnisotropy());
-    this.setMoving(this.moving);
     this._syncTileResolution();
+    this.setMoving(this.moving);
   }
 
   update() {

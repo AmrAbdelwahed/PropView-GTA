@@ -21,13 +21,14 @@ export function entrances(scene, material) {
     }
     pier(0, 24.2, 24.2, -4, 4.12, [4, 0, 0]);
     pier(1, 17.8, 12.7, 0, lobbyHeight, windows);
+    const entryYaw = i === 0 ? yaw + Math.PI / 2 : yaw;
     function box(dx, y, dz, w, h, d, color) {
-      const p = new THREE.Vector3(dx, y + h / 2, dz)
-        .applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw)
+      const p = new THREE.Vector3(dx, y + h / 2, dz + (i===0 ? 4.65 : 0))
+        .applyAxisAngle(THREE.Object3D.DEFAULT_UP, entryYaw)
         .add(center);
       blocks.push([
         m
-          .makeRotationY(yaw)
+          .makeRotationY(entryYaw)
           .scale(new THREE.Vector3(w, h, d))
           .setPosition(p)
           .clone(),

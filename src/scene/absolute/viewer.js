@@ -14,7 +14,7 @@ function buildScene(scene, model, panorama, compact) {
   panorama.minFilter = THREE.LinearFilter;
   const uniforms = { panorama: { value: panorama }, sun: { value: sun } };
   const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(13000, 48, 24),
+    new THREE.SphereGeometry(4400, 48, 24),
     new THREE.ShaderMaterial({
       uniforms,
       side: THREE.BackSide,
@@ -47,7 +47,7 @@ function buildScene(scene, model, panorama, compact) {
     radius: 1.25,
   });
   scene.add(lamp, lamp.target);
-  scene.fog = new THREE.FogExp2(0xdad8d2, 0.00024);
+  scene.fog = new THREE.FogExp2(0xdad8d2, 0.00036);
 
   const material = (options) =>
     new THREE.ShaderMaterial({
@@ -156,7 +156,7 @@ export async function openTower(host, floor, signal, onContext) {
 
   const scene = new THREE.Scene();
   const canvas = renderer.domElement;
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.85, 15000);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.85, 4800);
   const { updateDetail, addDistrict } = buildScene(scene, model, panorama, canvas.clientWidth < 768);
   let map, refineTimer, frame, preset;
   async function fallback() {
@@ -181,7 +181,12 @@ export async function openTower(host, floor, signal, onContext) {
     if (preset !== 'towers' && Math.hypot(camera.position.x - twin.x, camera.position.z - twin.z) < 24) {
       camera.position.sub(controls.target).setLength(45).add(controls.target);
     }
-    camera.position.y = Math.max(camera.position.y, 2);
+    // Keep street-level orbits above the shared podium except along the
+    // open southern approach. The overview stays above nearby tree cover.
+    const approach = Math.atan2(camera.position.x, -camera.position.z);
+    const clearance = THREE.MathUtils.smoothstep(Math.abs(approach + .33), .23, .55);
+    const minimum = preset === 'street' ? 3.5 + 16*clearance : 23;
+    camera.position.y = Math.max(camera.position.y, minimum);
     camera.lookAt(controls.target);
     map?.update();
     if (map?.fading) requestDraw();
@@ -213,15 +218,15 @@ export async function openTower(host, floor, signal, onContext) {
     const overviewHeight = canvas.clientWidth < 360 ? 106 : 94;
     const height = wide ? overviewHeight : street ? 12 : slabY(floor) + 1.5;
     controls.target.set(wide ? twin.x / 2 : 0, height, wide ? twin.z / 2 : 0);
-    controls.minDistance = wide ? 105 : 29;
-    controls.maxDistance = wide ? 425 : 180;
+    controls.minDistance = wide ? 105 : street ? 33 : 29;
+    controls.maxDistance = wide ? 425 : street ? 50 : 180;
     controls.maxPolarAngle = street ? 2.06 : wide ? 1.81 : 1.89;
     const overviewDistance = canvas.clientWidth < 360 ? 425 : canvas.clientWidth < 851 ? 399 : 343;
-    const distance = wide ? overviewDistance : street ? 40 : 48;
+    const distance = wide ? overviewDistance : street ? 46 : 48;
     const direction = wide
       ? new THREE.Vector3(0.71, 0.034, -0.71)
       : street
-        ? new THREE.Vector3(0.84, -0.22, -0.54)
+        ? new THREE.Vector3(-.34, -.16, -.94)
         : new THREE.Vector3(0.49, 0.12, -0.87);
     camera.position.copy(controls.target).add(direction.normalize().multiplyScalar(distance));
     controls.update();
