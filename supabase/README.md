@@ -2,13 +2,15 @@
 
 ## Hosted deployment
 
-1. Use a dedicated Supabase project. Review and apply the migration in `supabase/migrations` once. Confirm the Data API is enabled for the public schema and the listing-media bucket is private.
+1. For a fresh project apply the SQL files in `supabase/migrations` in timestamp order. Confirm the Data API is enabled for the public schema and the listing-media bucket is private. Keep `propview_private` outside the exposed schemas.
 2. In Authentication → URL Configuration set the site URL to the deployment origin, including the trailing slash. Allow the exact production redirects `https://propview-gta.vercel.app/?workspace=1` and `https://propview-gta.vercel.app/?workspace=recover`. Adjust these if the domain changes. Keep email confirmation on. Users should open email links in the browser that started the flow for PKCE verification. Configure custom SMTP before sending email to external customers.
 3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel production and rebuild. Only browser-safe publishable keys belong here. Keep preview projects isolated. Without both variables the existing demo remains available.
 4. To enable Google sign-in, configure a Google OAuth client with Supabase's callback URL and save the client credentials exclusively in Supabase Auth. Set `VITE_GOOGLE_AUTH_ENABLED=true` before deploying. The Google Maps browser key is unrelated.
 5. Verify registration, email confirmation, password recovery, a private draft, publication, revocation and deletion with a test account and separate signed-out browser. Use a staging database for automated writes.
 
 ## Local checks
+
+If you ran the original Phase 5 migration from commit `9eb9fc0`, its filename now matches the hosted migration timestamp. Only if your local migration list shows `20261220000100` applied and `20261220222703` missing, run `npx supabase@3.7.0 migration repair --status applied 20261220222703` and `npx supabase@3.7.0 migration repair --status reverted 20261220000100` locally before upgrading. These versions refer to the same SQL.
 
 Use Docker and Node 22.12 or newer. From the repository root run the following commands.
 
