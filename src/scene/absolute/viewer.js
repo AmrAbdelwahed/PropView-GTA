@@ -216,13 +216,13 @@ export async function openTower(host, floor, signal, onContext) {
     const wide = name === 'towers',
       street = name === 'street';
     const overviewHeight = canvas.clientWidth < 360 ? 106 : 94;
-    const height = wide ? overviewHeight : street ? 12 : slabY(floor) + 1.5;
+    const height = wide ? overviewHeight : street ? 10 : slabY(floor) + 1.5;
     controls.target.set(wide ? twin.x / 2 : 0, height, wide ? twin.z / 2 : 0);
     controls.minDistance = wide ? 105 : street ? 33 : 29;
     controls.maxDistance = wide ? 425 : street ? 50 : 180;
     controls.maxPolarAngle = street ? 2.06 : wide ? 1.81 : 1.89;
     const overviewDistance = canvas.clientWidth < 360 ? 425 : canvas.clientWidth < 851 ? 399 : 343;
-    const distance = wide ? overviewDistance : street ? 46 : 48;
+    const distance = wide ? overviewDistance : street ? 39 : 48;
     const direction = wide
       ? new THREE.Vector3(0.71, 0.034, -0.71)
       : street

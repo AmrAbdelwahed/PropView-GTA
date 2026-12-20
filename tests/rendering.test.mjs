@@ -117,16 +117,20 @@ test('motion lowers request detail and rest restores each quality target', () =>
   }
 });
 
-test('tower tile detail stays stable while dragging and caps high-DPI requests', () => {
+test('tower detail budgets the full viewport and stays stable during drags', () => {
   const layer = Object.create(Google3DTilesLayer.prototype);
-  Object.assign(layer,{tiles:{},overlay:{},compact:false,_resVec:{y:800}});
+  Object.assign(layer, { tiles: {}, overlay: {}, _resVec: { x: 1280, y: 800 } });
   layer.setMoving(true);
-  assert.equal(layer.tiles.errorTarget,6);
+  const desktop = layer.tiles.errorTarget;
+  assert.ok(desktop > 14 && desktop < 15);
   layer.setMoving(false);
-  assert.equal(layer.tiles.errorTarget,6);
-  layer._resVec.y = 2160;
+  assert.equal(layer.tiles.errorTarget, desktop);
+  layer._resVec = { x: 2560, y: 1600 };
   layer.setMoving(false);
-  assert.equal(layer.tiles.errorTarget,16);
+  assert.equal(layer.tiles.errorTarget, 2 * desktop);
+  layer._resVec = { x: 360, y: 800 };
+  layer.setMoving(false);
+  assert.equal(layer.tiles.errorTarget, 8);
 });
 
 test('tile tints are reversible, leave the original shader intact and release disposed materials', () => {

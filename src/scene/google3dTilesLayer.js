@@ -355,9 +355,11 @@ export class Google3DTilesLayer {
   setMoving(moving) {
     this.moving = moving;
     if (this.overlay) {
-      // Budget the context by vertical field of view, including high-DPI
-      // displays. A stable target avoids reloading the skyline on every drag.
-      this.tiles.errorTarget = Math.max(this.compact ? 8 : 6, this._resVec.y / 135);
+      // Scale screen error with both axes. A height-only target can exhaust
+      // the cache on wide views, leaving distant tiles missing. Keep it
+      // stable during drags and independent of the custom tower geometry.
+      const { x, y } = this._resVec;
+      this.tiles.errorTarget = Math.max(8, Math.sqrt(x * y) / 70);
       return;
     }
     this.tiles.errorTarget = this.compact ? (moving ? 10 : 6) : (moving ? 6 : 2.5);
