@@ -5,8 +5,12 @@
 1. For a fresh project apply the SQL files in `supabase/migrations` in timestamp order. Confirm the Data API is enabled for the public schema and the listing-media bucket is private. Keep `propview_private` outside the exposed schemas.
 2. In Authentication → URL Configuration set the site URL to the deployment origin, including the trailing slash. Allow the exact production redirects `https://propview-gta.vercel.app/?workspace=1` and `https://propview-gta.vercel.app/?workspace=recover`. Adjust these if the domain changes. Keep email confirmation on. Users should open email links in the browser that started the flow for PKCE verification. Configure custom SMTP before sending email to external customers.
 3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel production and rebuild. Only browser-safe publishable keys belong here. Keep preview projects isolated. Without both variables the existing demo remains available.
-4. To enable Google sign-in, configure a Google OAuth client with Supabase's callback URL and save the client credentials exclusively in Supabase Auth. Set `VITE_GOOGLE_AUTH_ENABLED=true` before deploying. The Google Maps browser key is unrelated.
+4. For Google sign-in create a Web application client in the PropView Google Cloud project with an external audience. The origin is `https://propview-gta.vercel.app` and the authorized redirect is `https://slraxkxewefxkpurnlca.supabase.co/auth/v1/callback` for production. Store the client ID and secret only in Supabase Auth → Providers → Google. Publish the Google audience and verify the provider before setting `VITE_GOOGLE_AUTH_ENABLED=true` on production and rebuilding. The Google Maps browser key is unrelated.
 5. Verify registration, email confirmation, password recovery, a private draft, publication, revocation and deletion with a test account and separate signed-out browser. Use a staging database for automated writes.
+
+## Transactional email
+
+Verify the dedicated sending subdomain in Resend and use the DNS records it supplies. Leave inbound mail and the root domain's records unchanged. Use a sending-only key scoped to the verified domain. In Supabase Authentication → Emails → SMTP Settings use `smtp.resend.com`, port `465`, username `resend` and the key as the SMTP password. Use a sender on the verified subdomain with display name PropView GTA. Keep link tracking off so confirmation and recovery URLs arrive intact. Never put the SMTP password or Google client secret in a Vite variable.
 
 ## Local checks
 
@@ -24,7 +28,7 @@ npm run test:browser
 npm run build
 ```
 
-Install Playwright Chromium if needed with `npx playwright install chromium`. Set `CHROME_PATH` to use another Chrome binary. The listings tests require port 5173 and local Supabase on 54321 with Mailpit on 54324. They use generated local test accounts and block external browser requests. The other tests use a tile fixture and do not require Docker. Local email confirmation is disabled for test signup, and recovery links stay in Mailpit.
+Install Playwright Chromium if needed with `npx playwright install chromium`. Set `CHROME_PATH` to use another Chrome binary. The listings tests require port 5173 and local Supabase on 54321 with Mailpit on 54324. They use generated local test accounts and block external browser requests. The other tests use a tile fixture and do not require Docker. Restart the local stack after changing the auth configuration. Confirmation and recovery emails stay in Mailpit. The browser suite checks the Google authorization request and simulates a cancellation. Real Google consent and Resend delivery need separate hosted checks.
 
 For interactive local testing run `npm run dev:listings` and visit http://127.0.0.1:5173/?workspace=1. This uses only the local publishable key and disables paid maps. Stop the server before rerunning the browser suite. Stop the isolated stack with `npx supabase@3.7.0 stop`.
 

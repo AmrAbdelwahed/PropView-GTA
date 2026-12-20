@@ -102,7 +102,15 @@ export async function checkTower({ page, url, tiles, snapshot, click, draws }) {
   await click('#unit-btn-sq1-2409');
   await click('#open-tower');
   await ready();
+  // Input queues a WebGL draw. Wait for it and the following paint before
+  // comparing pixels, including on software-rendered Chrome.
+  const afterDraw = async before => {
+    await page.waitForFunction((n) => window.draws > n, before);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  };
+  const beforeFacade = await draws();
   await view('facade');
+  await afterDraw(beforeFacade);
   // The first frame after a shadow pass must align the slabs and railings
   // exactly as they appear when returning to the same view after culling.
   const crop = () => page.screenshot({ clip: { x: 42, y: 190, width: 300, height: 500 } });
@@ -114,12 +122,16 @@ export async function checkTower({ page, url, tiles, snapshot, click, draws }) {
       type,
       touchPoints: x ? [{ x, y: 420 }] : [],
     });
+  const beforeTouch = await draws();
   await touch('touchStart', 130);
   await touch('touchMove', 230);
   await touch('touchEnd');
+  await afterDraw(beforeTouch);
   await cdp.detach();
   assert.ok(!first.equals(await crop()), 'Touch orbit should change the model view');
+  const beforeReset = await draws();
   await page.keyboard.press('Home');
+  await afterDraw(beforeReset);
   assert.ok(first.equals(await crop()), 'Reset should reproduce the first façade frame');
   assert.ok(await page.isDisabled('[data-balcony-mode="actual"]'));
   await click('#back-to-listing');

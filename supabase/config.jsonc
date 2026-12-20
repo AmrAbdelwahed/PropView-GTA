@@ -7,7 +7,8 @@
     "site_url": "http://127.0.0.1:5173",
     "additional_redirect_urls": ["http://localhost:5173/", "http://127.0.0.1:5173/"],
     "minimum_password_length": 10,
-    "email": {"enable_confirmations": false}
+    "rate_limit": {"email_sent": 100},
+    "email": {"enable_confirmations": true}
   },
   "storage": {"file_size_limit": "50MiB"},
   "analytics": {"enabled": false}

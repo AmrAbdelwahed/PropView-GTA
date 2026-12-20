@@ -3,12 +3,13 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { build, preview } from 'vite';
 import { chromium } from 'playwright';
 import { local, config as localConfig } from '../scripts/local-listings.mjs';
-import { credentials } from './localSupabase.mjs';
+import { credentials, emailLink } from './localSupabase.mjs';
 
 const out = process.env.RENDER_OUTPUT;
 if (out) mkdirSync(out, { recursive: true });
 const config = {
   ...localConfig,
+  define: { ...localConfig.define, 'import.meta.env.VITE_GOOGLE_AUTH_ENABLED': '"true"' },
   logLevel: 'error',
   build: { outDir: 'node_modules/.cache/propview/workspace', emptyOutDir: true },
   preview: { host: '127.0.0.1', port: 5173, strictPort: true },
@@ -47,12 +48,30 @@ try {
   await p.goto(url);
   await go('My listings');
   await p.waitForSelector('#auth-submit');
-  assert.ok(!(await p.isVisible('#sign-out')) && !(await p.isVisible('#google-login')));
+  assert.ok(!(await p.isVisible('#sign-out')) && (await p.isVisible('#google-login')));
   await shot(p, 'login');
+  const authorize = local.url + '/auth/v1/authorize';
+  let destination;
+  await p.route(authorize + '**', async (route) => {
+    destination = new URL(route.request().url());
+    await route.fulfill({ status: 302, headers: { location: url + '?workspace=1#error=access_denied' } });
+  });
+  await go('Continue with Google');
+  await p.getByText(/Sign-in was canceled/).waitFor();
+  assert.equal(destination.searchParams.get('provider'), 'google');
+  assert.equal(destination.searchParams.get('redirect_to'), url + '?workspace=1');
+  assert.ok(destination.searchParams.has('code_challenge'));
+  assert.equal(p.url(), url + '?workspace=1');
+  await p.unroute(authorize + '**');
   await go('Create an account');
+  assert.ok(await p.isVisible('#google-login'));
   await fillLogin();
   await go('Create account');
+  await p.getByText(/Check your email and confirm/).waitFor();
+  assert.ok(!(await p.isVisible('#listings')));
+  await p.goto(await emailLink(account.email, 'signup'));
   await go('+ New listing');
+  console.log('Google redirect and cancellation fixture, real local SMTP signup and confirmation passed');
   await p.fill('[name=title]', '60 Absolute Avenue, Suite 3804');
   await p.fill('[name=price]', '$629,900');
   await p.selectOption('[name=corridor]', 'absolute-world');
@@ -112,7 +131,7 @@ try {
   await basic.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
-      return kind.includes('webgl') ? null : get.call(this,kind,...args);
+      return kind.includes('webgl') ? null : get.call(this, kind, ...args);
     };
   });
   await basic.goto(link + '&view=explore');
@@ -139,21 +158,11 @@ try {
   await p.waitForSelector('#empty-list');
   await go('Sign out');
   await go('Forgot password?');
+  assert.ok(!(await p.isVisible('#google-login')));
   await p.fill('[name=email]', account.email);
   await go('Send reset link');
   await p.getByText(/check your inbox/).waitFor();
-  const mailbox = 'http://127.0.0.1:54324/api/v1/';
-  let mail;
-  for (let i = 0; !mail && i < 25; i++) {
-    const inbox = await (await fetch(mailbox + 'messages')).json();
-    mail = inbox.messages.find((m) => m.To.some((t) => t.Address === account.email));
-    if (!mail) await p.waitForTimeout(200);
-  }
-  assert.ok(mail, 'Local recovery email did not arrive');
-  const body = await (await fetch(mailbox + 'message/' + mail.ID)).json();
-  const reset = body.HTML.match(/href="([^"]+verify[^"]+)"/)?.[1].replaceAll('&amp;', '&');
-  assert.ok(reset && new URL(reset).origin === local.url);
-  await p.goto(reset);
+  await p.goto(await emailLink(account.email, 'recovery'));
   await p.getByRole('button', { name: 'Set new password' }).waitFor();
   account.password = credentials().password;
   await p.fill('[name=password]', account.password);

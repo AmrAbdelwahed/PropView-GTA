@@ -46,7 +46,15 @@ export async function openWorkspace(root, db) {
     reset: 'Send reset link',
     recover: 'Set new password',
   };
-  const badRedirect = url.searchParams.has('error') || url.hash.includes('error=');
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const redirectError = url.searchParams.get('error') || fragment.get('error');
+  const badRedirect =
+    redirectError || url.searchParams.has('error_description') || fragment.has('error_description');
+  const google = el('google-login');
+  const setBusy = (busy) => {
+    for (const button of auth.querySelectorAll('button')) button.disabled = busy;
+    auth.setAttribute('aria-busy', String(busy));
+  };
 
   function showAuth(next, info = '') {
     mode = next;
@@ -63,22 +71,30 @@ export async function openWorkspace(root, db) {
     el('reset').hidden = next !== 'login';
     el('switch-auth').hidden = next === 'recover';
     el('switch-auth').textContent = next === 'login' ? 'Create an account' : 'Back to sign in';
-    el('google-login').hidden = next !== 'login' || import.meta.env.VITE_GOOGLE_AUTH_ENABLED !== 'true';
+    google.hidden =
+      !['login', 'signup'].includes(next) || import.meta.env.VITE_GOOGLE_AUTH_ENABLED !== 'true';
   }
   el('switch-auth').onclick = () => showAuth(mode === 'login' ? 'signup' : 'login');
   el('reset').onclick = () => showAuth('reset');
-  el('google-login').onclick = async () => {
-    const { error } = await db.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: workspace },
-    });
-    if (error) note.textContent = message(error);
+  google.onclick = async () => {
+    setBusy(true);
+    note.textContent = 'Opening Google…';
+    try {
+      const { error } = await db.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: workspace },
+      });
+      if (error) throw error;
+    } catch {
+      note.textContent = 'Google sign-in could not start. Try again or use email.';
+      setBusy(false);
+    }
   };
   auth.onsubmit = async (event) => {
     event.preventDefault();
     const credentials = { email: email.value.trim(), password: password.value };
     note.textContent = 'Please wait…';
-    auth.querySelectorAll('button').forEach((button) => (button.disabled = true));
+    setBusy(true);
     try {
       const { data, error } = await (mode === 'signup'
         ? db.auth.signUp({ ...credentials, options: { emailRedirectTo: workspace } })
@@ -97,7 +113,7 @@ export async function openWorkspace(root, db) {
     } catch (error) {
       note.textContent = message(error);
     } finally {
-      auth.querySelectorAll('button').forEach((button) => (button.disabled = false));
+      setBusy(false);
     }
   };
   logout.onclick = async () => {
@@ -295,13 +311,16 @@ export async function openWorkspace(root, db) {
   history.replaceState(null, '', workspace);
   status.textContent = '';
   if (data.session && !badRedirect) {
-    if (recovering || url.searchParams.get('workspace') === 'recover') showAuth('recover');
+    if (recovering || (url.searchParams.has('code') && url.searchParams.get('workspace') === 'recover'))
+      showAuth('recover');
     else await dashboard(data.session.user);
   } else
     showAuth(
       'login',
-      error || badRedirect || url.searchParams.has('code')
-        ? 'The sign-in link could not be used. Request a new link in this browser.'
-        : '',
+      redirectError === 'access_denied'
+        ? 'Sign-in was canceled. Try again or use email.'
+        : error || badRedirect || url.searchParams.has('code')
+          ? 'The sign-in link could not be used. Request a new link in this browser.'
+          : '',
     );
 }
