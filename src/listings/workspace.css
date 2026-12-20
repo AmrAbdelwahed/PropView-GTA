@@ -1,0 +1,211 @@
+#workspace {
+  height: 100dvh;
+  overflow: auto;
+  padding: 0 max(5vw, (100vw - 1080px)/2) 4rem;
+  overflow-wrap: anywhere;
+  color: var(--ink-primary);
+  line-height: 1.55;
+}
+#workspace [hidden] {
+  display: none !important;
+}
+#workspace :is(button, a, summary) {
+  cursor: pointer;
+}
+#workspace a {
+  color: var(--accent-brass);
+}
+#workspace :is(.wordmark, .hud-btn) {
+  text-decoration: none;
+}
+#workspace .hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-primary);
+  font-size: 0.87rem;
+  min-height: 44px;
+  box-shadow: none;
+}
+#workspace .hud-btn-gold {
+  color: var(--accent-brass-ink);
+}
+#workspace :focus-visible {
+  outline: 2px solid var(--accent-brass);
+  outline-offset: 3px;
+}
+#workspace .desk-top,
+#workspace .desk-heading,
+#listing-rows article,
+#workspace .row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+#workspace .desk-top {
+  min-height: 84px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: clamp(1rem, 5vh, 3.5rem);
+}
+#workspace .wordmark {
+  font: 1.6rem var(--font-serif);
+  color: var(--ink-primary);
+}
+#workspace .wordmark span {
+  color: var(--accent-brass);
+}
+#workspace :is(h1, h2) {
+  font: 500 clamp(2.25rem, 5vw, 3.7rem) / 1.1 var(--font-serif);
+  margin: 0.35rem 0;
+}
+#workspace h2 {
+  font-size: 1.85rem;
+}
+#workspace p,
+#workspace figcaption,
+#workspace summary {
+  font-size: 0.93rem;
+  color: var(--ink-secondary);
+  margin: 0.4rem 0;
+}
+#workspace #auth:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1.17fr 1fr;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+#workspace .auth-art {
+  background:
+    linear-gradient(0deg, rgba(22, 17, 14, 0.98), rgba(22, 17, 14, 0.58) 50%, transparent 90%),
+    url('/media/photos/gta-sq1-window.jpg') center / cover;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  padding: clamp(1.25rem, 4vw, 3.2rem);
+}
+#workspace .auth-art p {
+  max-width: 36ch;
+  color: var(--ink-primary);
+}
+#workspace #auth-form {
+  background: var(--surface-card);
+  padding: clamp(1.5rem, 5vw, 4.5rem);
+  justify-content: center;
+  min-height: 510px;
+}
+#workspace .text-action {
+  background: none;
+  border: 0;
+  color: var(--accent-brass);
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.35rem;
+}
+#workspace .form-field span {
+  font-size: 0.86rem;
+}
+#workspace .form-field :is(input, select, textarea) {
+  width: 100%;
+  min-height: 44px;
+  font: 1rem var(--font-sans);
+  background: var(--bg-obsidian);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.62rem;
+}
+#workspace input[type='file'] {
+  font-size: 0.82rem;
+}
+#workspace fieldset {
+  margin: 0;
+  border: 1px solid var(--border-subtle);
+  min-width: 0;
+  border-radius: var(--radius-md);
+}
+#workspace .form-grid {
+  margin: 0.3rem 0;
+}
+#workspace #confirmation {
+  max-width: min(430px, 92vw);
+}
+#workspace .row-actions {
+  justify-content: start;
+  gap: 0.5rem;
+}
+#workspace .desk-heading {
+  margin-bottom: 1.6rem;
+}
+#workspace #listing-rows article {
+  padding: 1.6rem 0;
+  border-top: 1px solid var(--border-subtle);
+}
+#workspace #listing-rows h2 {
+  max-width: 34ch;
+  font-size: 1.55rem;
+}
+#workspace :is(#auth-note, #desk-status, #editor-note):not(:empty) {
+  color: var(--accent-brass);
+  margin: 0.6rem 0;
+}
+#workspace .tour-sheet strong {
+  color: var(--accent-brass);
+  font: 1.8rem var(--font-serif);
+}
+#workspace .tour-description {
+  white-space: pre-line;
+  max-width: 70ch;
+  color: var(--ink-primary);
+  margin-bottom: 1.5rem;
+}
+#workspace .tour-media {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+#workspace figure {
+  margin: 0;
+}
+#workspace figure:first-child,
+#workspace figure:has(video) {
+  grid-column: 1/-1;
+}
+#workspace figure :is(img, video) {
+  width: 100%;
+  max-height: 80dvh;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+}
+@media (max-width: 760px) {
+  #workspace #auth:not([hidden]),
+  #workspace .tour-media,
+  #workspace .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #workspace .desk-top {
+    min-height: 64px;
+  }
+  #workspace #auth-form {
+    min-height: auto;
+  }
+  #workspace .auth-art {
+    padding-top: 4rem;
+  }
+  #workspace .auth-art p {
+    display: none;
+  }
+  #workspace .modal-inner {
+    padding: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #workspace .hud-btn {
+    transform: none;
+    transition: none;
+  }
+}

@@ -34,14 +34,14 @@ async function loadManifest(region) {
   return { ...await response.json(), regionId: region };
 }
 
-async function initApp() {
+export async function initApp(savedTour) {
   const urlParams = new URLSearchParams(window.location.search);
   const isStrictQueryUnbranded = urlParams.get('mls') === 'unbranded';
   const requestedTourId = urlParams.get('tour')?.trim() || '';
   const isClientTourMode = Boolean(requestedTourId) || urlParams.get('client') === '1';
   const isAdminMode = urlParams.get('admin') === '1' && !isStrictQueryUnbranded;
   const initialRegion =
-    urlParams.get('region') === 'dubai' && !isStrictQueryUnbranded ? 'dubai' : 'gta';
+    urlParams.get('region') === 'dubai' && !isStrictQueryUnbranded && !savedTour ? 'dubai' : 'gta';
 
   document.body.classList.toggle('is-client-tour', isClientTourMode);
   document.body.classList.toggle('is-admin-mode', isAdminMode);
@@ -554,7 +554,7 @@ async function initApp() {
       if (signal.aborted) return;
       await openTower(scene, activeUnit.floor, signal, live => {
         balconyViewer.dataset.map = live ? 'tiles' : 'preview';
-        source.textContent = live ? 'Illustrative towers by PropView' : 'Illustrative model · Setting estimated';
+        source.textContent = live ? (isUnbrandedMode ? 'Illustrative tower models · Google basemap' : 'Illustrative towers by PropView') : 'Illustrative model · Setting estimated';
       });
       if (signal.aborted) return;
       towerMessage.hidden = true;
@@ -627,6 +627,12 @@ async function initApp() {
   }
 
   function leaveBalcony() {
+    if (savedTour) {
+      const url = new URL(location.href);
+      url.searchParams.delete('view');
+      location.replace(url);
+      return;
+    }
     closeTower();
     captureViewer.hide();
     scene.setPhotoActive(false);
@@ -663,6 +669,10 @@ async function initApp() {
   });
 
   async function copyPropTxUnbrandedUrl() {
+    if (activeUnit?.id.startsWith('custom-')) {
+      showToast('Local previews cannot be shared. Publish a saved listing to get a tour link.');
+      return;
+    }
     const u = new URL(window.location.origin + window.location.pathname);
     u.searchParams.set('mls', 'unbranded');
     if (activeUnit?.id) {
@@ -674,7 +684,8 @@ async function initApp() {
     try {
       await navigator.clipboard.writeText(u.toString());
     } catch {
-      // Clipboard blocked in headless context
+      window.prompt('Copy this tour link', u.toString());
+      return;
     }
     showToast(`Copied PropTx Unbranded MLS® Link: ${u.pathname}${u.search}`);
   }
@@ -692,7 +703,20 @@ async function initApp() {
   const lightboxImg = document.getElementById('lightbox-img');
   const lightboxCaption = document.getElementById('lightbox-caption');
 
-  document.getElementById('btn-open-studio')?.addEventListener('click', () => studioDialog.showModal());
+  const studioButton = document.getElementById('btn-open-studio');
+  const connected = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (connected) {
+    const dashboard = document.createElement('button');
+    dashboard.type = 'button';
+    dashboard.className = studioButton.className;
+    dashboard.textContent = 'My listings';
+    dashboard.onclick = () => location.assign('?workspace=1');
+    studioButton.before(dashboard);
+    studioButton.classList.remove('hud-btn-gold');
+    studioButton.textContent = 'Try local demo';
+    document.getElementById('studio-modal-title').textContent = 'Demo only · Unsaved preview with sample media';
+  }
+  studioButton.addEventListener('click', () => studioDialog.showModal());
   document.getElementById('btn-open-checkout')?.addEventListener('click', () => checkoutDialog.showModal());
   document.getElementById('btn-book-showing')?.addEventListener('click', () => bookingDialog.showModal());
   document.getElementById('btn-source-compare')?.addEventListener('click', () => {
@@ -835,7 +859,15 @@ async function initApp() {
   applyLighting(0.44);
 
   // Direct Listing Tour Deep-Link (?tour=<unitId> or ?mls=unbranded&tour=<unitId>)
-  if (requestedTourId) {
+  if (savedTour) {
+    const { tourContext } = await import('./listings/start.js');
+    const { building, unit } = tourContext(savedTour, activeManifest.buildings);
+    activeBuilding = building;
+    activeUnit = unit;
+    towerMode.hidden = !hasTower(activeBuilding);
+    scene.focusBuilding(activeBuilding.id, activeUnit);
+    openBalcony(urlParams.get('view'));
+  } else if (requestedTourId) {
     for (const b of activeManifest.buildings || []) {
       const idx = (b.units || []).findIndex((u) => u.id === requestedTourId);
       if (idx !== -1) {
@@ -849,5 +881,3 @@ async function initApp() {
     }
   }
 }
-
-await initApp();

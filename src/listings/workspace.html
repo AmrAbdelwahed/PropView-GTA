@@ -1,0 +1,137 @@
+<header class="desk-top">
+  <a href="./" class="wordmark">PropView <span>GTA</span></a>
+  <button id="sign-out" class="hud-btn" hidden>Sign out</button>
+</header>
+<div id="desk-status" role="status" tabindex="-1">Opening workspace…</div>
+<section id="auth" hidden>
+  <div class="auth-art">
+    <span class="eyebrow">The listing studio</span>
+    <h1>From suite<br />to skyline.</h1>
+    <p>Bring your photos, floor plan and balcony view together in one shareable tour.</p>
+  </div>
+  <form id="auth-form" class="studio-form">
+    <h2 id="auth-title">Sign in</h2>
+    <label class="form-field"
+      ><span>Email address</span>
+      <input name="email" type="email" autocomplete="username" required maxlength="254" />
+    </label>
+    <label class="form-field"
+      ><span>Password</span>
+      <input name="password" type="password" autocomplete="current-password" required />
+    </label>
+    <button class="hud-btn hud-btn-gold" id="auth-submit">Sign in</button>
+    <button type="button" class="hud-btn" id="google-login" hidden>Continue with Google</button>
+    <button type="button" class="text-action" id="reset">Forgot password?</button>
+    <button type="button" class="text-action" id="switch-auth">Create an account</button>
+    <p role="status" id="auth-note"></p>
+  </form>
+</section>
+<section id="listings" hidden>
+  <div class="desk-heading">
+    <div>
+      <span class="eyebrow" id="owner"></span>
+      <h1>My listings</h1>
+    </div>
+    <button class="hud-btn hud-btn-gold" id="new-listing">+ New listing</button>
+  </div>
+  <p id="empty-list">Start with a private draft. You decide when to publish.</p>
+  <div id="listing-rows"></div>
+</section>
+<dialog id="edit-listing" class="editorial-modal" aria-labelledby="editor-title">
+  <div class="modal-inner">
+    <div class="modal-header">
+      <h2 id="editor-title">New listing</h2>
+      <button class="icon-close-btn" type="button" aria-label="Close editor" data-close>✕</button>
+    </div>
+    <form class="studio-form" id="listing-form">
+      <label class="form-field"
+        ><span>Street address and suite</span>
+        <input name="title" required maxlength="160" placeholder="60 Absolute Avenue, Suite 3804" autofocus
+      /></label>
+      <div class="form-grid">
+        <label class="form-field"
+          ><span>Price (CAD)</span><input name="price" required maxlength="72" placeholder="$629,900"
+        /></label>
+        <label class="form-field"
+          ><span>3D location</span
+          ><select name="corridor" required>
+            <option value="">Choose a location</option>
+            <option value="absolute-world">60 Absolute Avenue</option>
+            <option value="square-one">Square One</option>
+            <option value="port-credit">Port Credit</option>
+            <option value="toronto-harbourfront">Toronto Harbourfront</option>
+            <option value="king-west">King West</option>
+          </select></label
+        >
+        <label class="form-field"
+          ><span>Floor</span><input type="number" name="floor" required min="1" max="100"
+        /></label>
+        <label class="form-field"
+          ><span>Exposure</span
+          ><select name="exposure" required>
+            <option value="">Choose direction</option>
+            <option>N</option>
+            <option>NE</option>
+            <option>E</option>
+            <option>SE</option>
+            <option>S</option>
+            <option>SW</option>
+            <option>W</option>
+            <option>NW</option>
+          </select></label
+        >
+      </div>
+      <details id="coordinates">
+        <summary>Exact coordinates (optional)</summary>
+        <div class="form-grid">
+          <label class="form-field"
+            ><span>Latitude</span><input name="lat" type="number" min="42" max="45" step="any"
+          /></label>
+          <label class="form-field"
+            ><span>Longitude</span><input name="lng" type="number" min="-81" max="-77" step="any"
+          /></label>
+        </div>
+        <p>Without coordinates, the map uses an estimated location within the selected area.</p>
+      </details>
+      <label class="form-field"
+        ><span>Property details</span><textarea name="description" maxlength="2000" rows="3"></textarea>
+      </label>
+      <fieldset>
+        <legend>Tour media</legend>
+        <p>
+          Up to 12 photos. JPEG, PNG or WebP up to 10 MB each. MP4 up to 50 MB. Upload only media you have
+          permission to share.
+        </p>
+        <div class="form-grid">
+          <label class="form-field"
+            ><span>Listing photos</span
+            ><input name="photo" type="file" accept="image/png,image/jpeg,image/webp" multiple
+          /></label>
+          <label class="form-field"
+            ><span>Balcony photo</span
+            ><input name="balcony" type="file" accept="image/png,image/jpeg,image/webp"
+          /></label>
+          <label class="form-field"
+            ><span>Floor plan</span><input name="plan" type="file" accept="image/png,image/jpeg,image/webp"
+          /></label>
+          <label class="form-field"
+            ><span>Walkthrough video</span><input name="video" type="file" accept="video/mp4"
+          /></label>
+        </div>
+        <p id="retained"></p>
+      </fieldset>
+      <div role="alert" id="editor-note"></div>
+      <button class="hud-btn hud-btn-gold">Save draft</button>
+    </form>
+  </div>
+</dialog>
+<dialog class="editorial-modal" id="confirmation" aria-labelledby="confirm-title">
+  <div class="modal-inner">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-detail"></p>
+    <form method="dialog" class="row-actions">
+      <button class="hud-btn" value="cancel" autofocus>Cancel</button>
+      <button class="hud-btn hud-btn-gold" value="ok" id="confirm-action"></button>
+    </form>
+  </div>
+</dialog>

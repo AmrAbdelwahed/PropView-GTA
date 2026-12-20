@@ -24,6 +24,16 @@ Open your browser to any of the **4 built-in application modes**:
 - **PropTx MLS® Article 6 Unbranded Virtual Tour Mode:** `http://localhost:5173/?mls=unbranded&tour=sq1-3804` *(strictly strips 100% of agent, brokerage, vendor, and Reel branding)*
 - **Founder / Partner Admin Mode:** `http://localhost:5173/?admin=1` *(unlocks Dubai reference showcase toggle, Window Photo & 3D Specs modal, and Wan 2.2 Pipeline CLI modal)*
 
+### Saved listings and authentication
+
+Open **My listings** or `?workspace=1` on a configured deployment. Sign up or sign in, create a private draft, upload media and preview before publishing. The branded URL is `?tour=<uuid>`. The unbranded version adds `&mls=unbranded`. Both are public to anyone with the link while published. The unbranded layout makes no claim of MLS approval. Review all media for permission and suitability before sharing.
+
+Unpublish before editing. Republishing reuses the same URL. Archive to withdraw the tour, then restore to drafts or permanently delete the listing and its files. The app requests 15-minute media URLs. Previously issued links and downloaded copies can outlive unpublishing. Map estimates use the selected corridor or supplied coordinates. Only 60 Absolute Avenue offers the custom tower model. The photo-first tour and dashboard load without WebGL or map requests.
+
+The local demo and the five built-in samples still use the original manifest. No payment or AI generation is required for saved listings. The `admin=1` demo controls do not grant database privileges.
+
+See [Supabase setup and verification](supabase/README.md) for local testing and hosting instructions.
+
 ### Preview Production Build Locally
 ```bash
 npm run build
