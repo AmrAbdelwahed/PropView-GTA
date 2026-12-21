@@ -4,6 +4,7 @@ import { build, preview } from 'vite';
 import { chromium } from 'playwright';
 import { local, config as localConfig } from '../scripts/local-listings.mjs';
 import { credentials, emailLink } from './localSupabase.mjs';
+import { checkResidential } from './residential.mjs';
 
 const out = process.env.RENDER_OUTPUT;
 if (out) mkdirSync(out, { recursive: true });
@@ -13,6 +14,7 @@ const config = {
     ...localConfig.define,
     'import.meta.env.VITE_GOOGLE_AUTH_ENABLED': '"true"',
     'import.meta.env.VITE_TEAM_EMAIL_ONLY': '"true"',
+    'import.meta.env.VITE_GOOGLE_MAPS_3D_TILES_KEY': '"fixture"',
   },
   logLevel: 'error',
   build: { outDir: 'node_modules/.cache/propview/workspace', emptyOutDir: true },
@@ -193,6 +195,7 @@ try {
   await go('Sign in');
   await p.waitForSelector('#empty-list');
   console.log('Local recovery email, password change and new login passed');
+  await checkResidential({p,go,fresh,shot});
   assert.deepEqual(errors, []);
   console.log('Sign-out, sign-in, revoked links, archive, restore and deletion passed');
 } finally {

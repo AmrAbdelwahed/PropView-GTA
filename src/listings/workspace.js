@@ -1,11 +1,12 @@
 import template from './workspace.html?raw';
 import googleButton from './google-signin.png';
 import { mine, change, saveDraft, deleteDraft } from './api.js';
+import { setupEditor } from './editor.js';
+import { types } from './property.js';
 
 const el = (id) => document.getElementById(id);
 const home = new URL(location.pathname, location.origin);
 const workspace = home.href + '?workspace=1';
-const fields = ['title', 'price', 'floor', 'corridor', 'exposure', 'description', 'lat', 'lng'];
 
 function confirmAction(label, message) {
   const dialog = el('confirmation');
@@ -137,13 +138,7 @@ export async function openWorkspace(root, db) {
     else location.replace(workspace);
   };
 
-  function syncLocation() {
-    const absolute = form.elements.corridor.value === 'absolute-world';
-    el('coordinates').hidden = absolute;
-    form.elements.lat.disabled = form.elements.lng.disabled = absolute;
-    form.elements.floor.max = absolute ? 56 : 100;
-  }
-  form.elements.corridor.onchange = syncLocation;
+  const listingEditor = setupEditor(form);
   function edit(row) {
     editing = row;
     form.reset();
@@ -153,8 +148,7 @@ export async function openWorkspace(root, db) {
     el('retained').textContent = row?.media.length
       ? 'Saved files (' + row.media.length + '). New uploads replace only the selected categories.'
       : '';
-    if (row) for (const key of fields) form.elements[key].value = row[key] ?? '';
-    syncLocation();
+    listingEditor.reset(row);
     editor.showModal();
     editor.querySelector('.modal-inner').scrollTop = 0;
   }
@@ -165,26 +159,13 @@ export async function openWorkspace(root, db) {
   };
   form.onsubmit = async (event) => {
     event.preventDefault();
-    const values = Object.fromEntries(fields.map((key) => [key, form.elements[key].value.trim()]));
-    if (values.corridor === 'absolute-world') values.lat = values.lng = '';
-    const files = Object.fromEntries(
-      ['photo', 'balcony', 'plan', 'video'].map((k) => [k, Array.from(form.elements[k].files)]),
-    );
     const info = el('editor-note');
-    if (!values.title || !values.price) {
-      info.textContent = 'Enter an address and price.';
-      return;
-    }
-    if (Boolean(values.lat) !== Boolean(values.lng)) {
-      info.textContent = 'Supply both coordinates or leave both blank.';
-      return;
-    }
-    for (const key of ['lat', 'lng', 'floor']) values[key] = values[key] ? Number(values[key]) : null;
     form.inert = true;
     editor.querySelector('[data-close]').disabled = true;
     info.textContent = 'Saving your private draft…';
     try {
-      await saveDraft(db, editing, values, files);
+      const { fields, groups } = listingEditor.values();
+      await saveDraft(db, editing, fields, groups);
       editor.close();
       await dashboard(user, 'Private draft saved.');
     } catch (error) {
@@ -203,10 +184,12 @@ export async function openWorkspace(root, db) {
     item.querySelector('h2').textContent = row.title;
     item.querySelector('p').textContent = [
       row.price,
-      'Floor ' + row.floor,
-      row.exposure,
+      row.property_type === 'condo' ? 'Floor ' + row.floor : types[row.property_type],
+      row.exposure && (row.property_type === 'condo' ? row.exposure : row.exposure + ' yard'),
       row.media.length + ' files',
-    ].join(' · ');
+    ]
+      .filter(Boolean)
+      .join(' · ');
     const actions = item.querySelector('.row-actions');
     const link = home.href + '?tour=' + row.id;
     function button(label, run, primary = false) {
@@ -276,7 +259,7 @@ export async function openWorkspace(root, db) {
         transition(
           'Publish',
           'published',
-          'Anyone with this link can see the listing details and uploaded media. Confirm you have permission to share them.',
+          'Anyone with this link can see the listing details, branded contact information and uploaded media. Confirm you have permission to share them.',
         );
       else item.querySelector('p').textContent += ' · Add media to publish';
     } else {

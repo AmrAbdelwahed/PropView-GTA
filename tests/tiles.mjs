@@ -2,7 +2,8 @@
 import { Matrix4, Vector3, MathUtils } from 'three';
 import { WGS84_ELLIPSOID } from '3d-tiles-renderer/three';
 
-export async function makeFixture(page, includeTwins = true) {
+export async function makeFixture(page, includeTwins = true, residentialOrigin) {
+  const origin = residentialOrigin ?? [43.5944921,-79.6351685,107.12];
   const map = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 512;
@@ -51,6 +52,13 @@ export async function makeFixture(page, includeTwins = true) {
     }
     quad(...corners.map(p => [p.x, h, p.z]), 0, 0);
   }
+  // A residential block at the test address makes orbit and zoom observable.
+  if (residentialOrigin) {
+    for (let row=-3;row<=3;row++) for (let col=-5;col<=5;col++) {
+      const x = col*21, z = row*36;
+      tower(x,z,6 + random()*4,5.8,.15);
+    }
+  }
   for (let i=0; i<66; i++) tower(-550-random()*1700, random()*1550-775, 65+random()*200, 18+random()*20, random());
   tower(-315, -103, 219, 24, .4);
   tower(-405, 86, 194, 30, -.35);
@@ -76,7 +84,7 @@ export async function makeFixture(page, includeTwins = true) {
     materials:[{doubleSided:true,extensions:{KHR_materials_unlit:{}},pbrMetallicRoughness:{baseColorTexture:{index:0}}}],
     textures:[{source:0}], images:[{uri:map}]
   };
-  const transform = WGS84_ELLIPSOID.getObjectFrame(MathUtils.degToRad(43.5944921), MathUtils.degToRad(-79.6351685), 107.12, 0, 0, 0, new Matrix4());
+  const transform = WGS84_ELLIPSOID.getObjectFrame(MathUtils.degToRad(origin[0]), MathUtils.degToRad(origin[1]), origin[2], 0, 0, 0, new Matrix4());
   const root = {asset:{version:'1.1',gltfUpAxis:'Z'}, geometricError:100,
     root:{transform:transform.toArray(),boundingVolume:{sphere:[0,0,0,6000]},geometricError:0,refine:'REPLACE',content:{uri:'fixture.gltf?session=local'}}};
   return {root,gltf};

@@ -32,6 +32,16 @@ Unpublish before editing. Republishing reuses the same URL. Archive to withdraw 
 
 The local demo and the five built-in samples still use the original manifest. No payment or AI generation is required for saved listings. The `admin=1` demo controls do not grant database privileges.
 
+### House tours
+
+In **My listings**, choose **New listing** and select Detached, Semi-detached, Townhouse or Condo townhouse. Enter the address and price. Home specifications, backyard direction, map coordinates and agent contact fields are optional. To change between condo and house layouts on a saved draft, remove its existing media first.
+
+- **Find address** sends the street address to [Natural Resources Canada's Geolocator](https://github.com/Canadian-Geospatial-Platform/geoview-api-geolocator) only on request. Select a street match or enter a latitude and longitude in the supported region. Positions can be interpolated. Check the pin in Preview before publishing. Editing the house address clears old coordinates.
+- Add up to 40 photos grouped by room, four level plans and one MP4. Uploading to an existing group replaces that group. The first exterior photo leads. Buyers can expand images, use arrow keys to browse, and zoom plans.
+- **Backyard sun** shows estimated solstice sun directions in Toronto time. Select the direction from the house toward the yard. Without a direction only the compass is shown. Without coordinates the diagram uses a representative GTA location. Local obstructions and actual hours of direct light are not calculated.
+- **Explore in 3D** requires coordinates and a configured Google Tiles key. Only opening this viewer starts a map session. The centre marker is approximate. Drag or use arrow keys to orbit, +/− to zoom and Home to recenter. Nearby searches open Google Maps separately.
+- A branded tour can include phone and email links. **Request a showing** opens the buyer's email app. It does not send or book automatically. Published contact information is public. Unbranded pages omit the contact fields, but the branded URL uses the same listing ID. Keep branding out of uploaded files and free text if sharing the unbranded link.
+
 See [Supabase setup and verification](supabase/README.md) for local testing and hosting instructions.
 
 ### Preview Production Build Locally

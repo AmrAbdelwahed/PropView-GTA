@@ -87,7 +87,9 @@
   justify-content: end;
   padding: clamp(1.25rem, 4vw, 3.2rem);
 }
-#workspace .auth-art .eyebrow { color: #bce9df; }
+#workspace .auth-art .eyebrow {
+  color: #bce9df;
+}
 #workspace .auth-art p {
   max-width: 36ch;
   color: inherit;
@@ -148,6 +150,44 @@
 }
 #workspace .form-grid {
   margin: 0.3rem 0;
+}
+#workspace #matches button {
+  display: block;
+  white-space: normal;
+  margin-top: 0.5rem;
+  text-align: left;
+}
+#workspace .remove-media {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+#workspace #listing-form summary {
+  padding-block: 0.65rem;
+}
+#workspace #listing-form fieldset > label {
+  margin-top: 0.75rem;
+}
+#workspace .auth-art h1 {
+  font-size: clamp(1.6rem, min(8vw, 4vw + 1rem), 3.35rem);
+}
+#workspace #edit-listing .modal-header {
+  position: sticky;
+  top: -1.35rem;
+  background: var(--surface-base);
+  z-index: 1;
+  padding-block: 0.65rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+#workspace #listing-form :is(input, select, textarea, button) {
+  scroll-margin-top: 5rem;
+}
+@media (max-width: 760px) {
+  #workspace #edit-listing .modal-header {
+    top: -1rem;
+  }
 }
 #workspace #confirmation {
   max-width: min(430px, 92vw);

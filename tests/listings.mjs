@@ -60,4 +60,37 @@ await assert.rejects(deleteDraft(a, row));
 row = await change(a, row, { status: 'archived' });
 await deleteDraft(a, row);
 assert.equal((await mine(a)).length, 0);
+const home = {
+  property_type: 'detached',
+  title: '3008 Britannia Rd W, Mississauga, ON L5M 6K2',
+  price: 'Test only',
+  agent_email: 'agent@example.org',
+  parking: 0,
+  bedrooms: '3 + 1',
+  bathrooms: 2.5,
+};
+assert.ok((await a.from('listings').insert({ ...home, floor: 1 })).error);
+assert.ok((await a.from('listings').insert({ ...home, property_type: 'condo' })).error);
+assert.ok((await a.from('listings').insert({ ...home, property_type: 'invalid' })).error);
+assert.throws(() => validateFiles({ photo: Array(20).fill(image), yard: Array(21).fill(image) }, true));
+let house = await saveDraft(a, null, home, { photo: [image], yard: [image], plan: [image], upper: [image] });
+assert.equal(await readListing(guest, house.id, false, true), null);
+assert.equal(await readListing(b, house.id, true), null);
+await assert.rejects(change(b, house, { agent_email: 'other@example.org' }));
+await assert.rejects(change(a, house, { media_sections: ['yard'] }));
+house = await saveDraft(a, house, home, { yard: null, upper: [image], lower: [image] });
+house = await change(a, house, { status: 'published' });
+const publicHome = await readListing(guest, house.id);
+assert.deepEqual(
+  publicHome.assets.map((asset) => asset.section),
+  ['photo', 'plan', 'upper', 'lower'],
+);
+assert.equal(publicHome.agent_email, undefined);
+assert.equal(publicHome.parking, 0);
+assert.equal(publicHome.owner_id, undefined);
+assert.equal((await readListing(guest, house.id, false, true)).agent_email, home.agent_email);
+house = await change(a, house, { status: 'archived' });
+assert.equal(await readListing(guest, house.id, false, true), null);
+await deleteDraft(a, house);
+console.log('Residential validation, media sections, privacy and branded contact passed');
 console.log('Unpublishing, restore and archived listing deletion passed');

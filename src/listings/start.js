@@ -85,7 +85,7 @@ export async function start(params, initMap) {
   });
   root.id = 'workspace';
   document.body.append(root);
-  document.querySelector('meta[name="description"]').content = 'Property details and suite media';
+  document.querySelector('meta[name="description"]').content = 'Property details and listing media';
   document.title = id ? 'Property tour' : 'Listing studio · PropView GTA';
   const robots = document.createElement('meta');
   robots.name = 'robots';
@@ -105,7 +105,7 @@ export async function start(params, initMap) {
     // Anonymous clients have no direct table privileges, even for a
     // missing row. Offer sign-in before issuing a private preview query.
     const signedOut = owner && !(await db.auth.getSession()).data.session;
-    const item = signedOut ? null : await readListing(db, id, owner);
+    const item = signedOut ? null : await readListing(db, id, owner, !unbranded);
     if (!item) {
       root.textContent = owner
         ? 'Sign in with the listing owner’s account to preview this draft.'
@@ -119,7 +119,15 @@ export async function start(params, initMap) {
       return;
     }
     document.title = item.title + (unbranded ? '' : ' · PropView GTA');
+    if (item.property_type && item.property_type !== 'condo') {
+      const { homeTour } = await import('./residential.js');
+      return homeTour(root, item, owner, unbranded);
+    }
     tour(root, item, owner, unbranded);
+    if (!unbranded && (item.agent_name || item.brokerage || item.agent_email || item.agent_phone)) {
+      const { contact } = await import('./residential.js');
+      contact(root.querySelector('.tour-sheet'), item);
+    }
     const mode = params.get('view');
     if (['sun', 'explore'].includes(mode) || (mode === 'building' && item.corridor === 'absolute-world')) {
       try {

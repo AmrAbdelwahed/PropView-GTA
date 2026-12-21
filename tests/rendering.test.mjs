@@ -6,6 +6,23 @@ import { Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { computeSuiteViewPose, computeGtaSunVectorEnu } from '../src/scene/google3dTilesAdapter.js';
 import { Google3DTilesLayer } from '../src/scene/google3dTilesLayer.js';
 import { south, twin, slabY, rotation, maskTowers } from '../src/scene/absolute/site.js';
+import { sunlight } from '../src/listings/sun.js';
+
+test('Residential sun path follows Toronto daylight, orientation and season', () => {
+  const home = { lat:43.5686877, lng:-79.7442055, exposure:'SW' };
+  for (const winter of [false,true]) {
+    const dawn = sunlight(home,winter,0), noon = sunlight(home,winter,.5), dusk = sunlight(home,winter,1);
+    assert.ok(dawn.elevation < .001 && dusk.elevation < .001);
+    assert.ok(dawn.azimuth < 180 && dusk.azimuth > 180);
+    assert.equal(noon.bearing,'S');
+    assert.ok(Math.abs(noon.elevation - (winter ? 23 : 70)) < .5);
+    assert.equal(noon.rear,true);
+    assert.equal(sunlight({...home,exposure:'N'},winter,.5).rear,false);
+    assert.equal(sunlight({},winter,.5).rear,null);
+    assert.equal(dawn.time.endsWith(winter ? 'am EST' : 'am EDT'),true);
+    assert.equal(dusk.time.endsWith(winter ? 'pm EST' : 'pm EDT'),true);
+  }
+});
 
 const presets = pose => Google3DTilesLayer.prototype.getCameraPresetsForPose(pose);
 

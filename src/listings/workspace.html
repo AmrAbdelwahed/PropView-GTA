@@ -6,8 +6,8 @@
 <section id="auth" hidden>
   <div class="auth-art">
     <span class="eyebrow">The listing studio</span>
-    <h1>From suite<br />to skyline.</h1>
-    <p>Bring your photos, floor plan and balcony view together in one shareable tour.</p>
+    <h1>From home<br />to neighbourhood.</h1>
+    <p>Share photos, floor plans and a closer look at the neighbourhood in one link.</p>
   </div>
   <form id="auth-form" class="studio-form">
     <h2 id="auth-title">Sign in</h2>
@@ -48,14 +48,33 @@
       <button class="icon-close-btn" type="button" aria-label="Close editor" data-close>✕</button>
     </div>
     <form class="studio-form" id="listing-form">
-      <label class="form-field"
-        ><span>Street address and suite</span>
-        <input name="title" required maxlength="160" placeholder="60 Absolute Avenue, Suite 3804" autofocus
-      /></label>
       <div class="form-grid">
+        <label class="form-field"
+          ><span>Property type</span
+          ><select name="property_type" required autofocus></select
+        ></label>
         <label class="form-field"
           ><span>Price (CAD)</span><input name="price" required maxlength="72" placeholder="$629,900"
         /></label>
+      </div>
+      <label class="form-field"
+        ><span id="address-label">Street address and suite</span>
+        <input
+          name="title"
+          required
+          maxlength="160"
+          placeholder="60 Absolute Avenue, Suite 3804"
+          autocomplete="off"
+        />
+      </label>
+      <div data-house hidden>
+        <button class="hud-btn" type="button" id="find-pin">Find address</button>
+        <p>
+          Search sends only the address to Natural Resources Canada. Review the match before using it for 3D.
+        </p>
+        <div id="matches" role="status"></div>
+      </div>
+      <div class="form-grid">
         <label class="form-field"
           ><span>3D location</span
           ><select name="corridor" required>
@@ -71,7 +90,7 @@
           ><span>Floor</span><input type="number" name="floor" required min="1" max="100"
         /></label>
         <label class="form-field"
-          ><span>Exposure</span
+          ><span id="orientation-label">Exposure</span
           ><select name="exposure" required>
             <option value="">Choose direction</option>
             <option>N</option>
@@ -86,7 +105,7 @@
         >
       </div>
       <details id="coordinates">
-        <summary>Exact coordinates (optional)</summary>
+        <summary>Map coordinates (optional)</summary>
         <div class="form-grid">
           <label class="form-field"
             ><span>Latitude</span><input name="lat" type="number" min="42" max="45" step="any"
@@ -95,35 +114,99 @@
             ><span>Longitude</span><input name="lng" type="number" min="-81" max="-77" step="any"
           /></label>
         </div>
-        <p>Without coordinates, the map uses an estimated location within the selected area.</p>
+        <p data-condo>Without coordinates, the map uses an estimated location within the selected area.</p>
+        <p data-house hidden>Use a point on the property. Without coordinates the aerial view stays off.</p>
       </details>
+      <fieldset data-house hidden>
+        <legend>Home details</legend>
+        <div class="form-grid">
+          <label class="form-field"
+            ><span>Bedrooms</span
+            ><input
+              name="bedrooms"
+              pattern="[0-9]{1,2}( *[+] *[0-9]{1,2})?"
+              placeholder="3 + 1"
+              title="Use a number or a count such as 3 + 1"
+          /></label>
+          <label class="form-field"
+            ><span>Bathrooms</span><input name="bathrooms" type="number" min="0" max="50" step="0.5"
+          /></label>
+          <label class="form-field"
+            ><span>Interior (sq ft)</span><input name="area_sqft" type="number" min="1" max="999999"
+          /></label>
+          <label class="form-field"
+            ><span>Lot dimensions</span><input name="lot" maxlength="64" placeholder="40 × 110 ft"
+          /></label>
+          <label class="form-field"
+            ><span>Parking spaces</span><input name="parking" type="number" min="0" max="99"
+          /></label>
+          <label class="form-field"
+            ><span>Garage</span><input name="garage" maxlength="64" placeholder="Double attached"
+          /></label>
+          <label class="form-field"
+            ><span>Basement</span><input name="basement" maxlength="80" placeholder="Finished walkout"
+          /></label>
+        </div>
+        <label class="form-field"
+          ><span>Outdoor living</span
+          ><textarea
+            name="outdoor"
+            maxlength="600"
+            rows="2"
+            placeholder="Garden, patio or roof terrace"
+          ></textarea>
+        </label>
+        <label class="form-field"
+          ><span>Neighbourhood</span
+          ><textarea
+            name="neighbourhood"
+            maxlength="600"
+            rows="2"
+            placeholder="Nearby parks, transit and local amenities"
+          ></textarea>
+        </label>
+      </fieldset>
       <label class="form-field"
         ><span>Property details</span><textarea name="description" maxlength="2000" rows="3"></textarea>
       </label>
       <fieldset>
         <legend>Tour media</legend>
+        <p id="media-limit"></p>
         <p>
-          Up to 12 photos. JPEG, PNG or WebP up to 10 MB each. MP4 up to 50 MB. Upload only media you have
-          permission to share.
+          JPEG, PNG or WebP up to 10 MB each. MP4 up to 50 MB. Only share media you have permission to use.
+        </p>
+        <div id="uploads" class="form-grid"></div>
+        <p id="retained"></p>
+      </fieldset>
+      <details id="contact-details">
+        <summary>Agent contact for branded tours</summary>
+        <p>
+          These details are public when published. Unbranded tours omit this section. Leave it blank to hide
+          it.
         </p>
         <div class="form-grid">
           <label class="form-field"
-            ><span>Listing photos</span
-            ><input name="photo" type="file" accept="image/png,image/jpeg,image/webp" multiple
+            ><span>Agent name</span><input name="agent_name" maxlength="100" autocomplete="name"
           /></label>
           <label class="form-field"
-            ><span>Balcony photo</span
-            ><input name="balcony" type="file" accept="image/png,image/jpeg,image/webp"
+            ><span>Brokerage</span><input name="brokerage" maxlength="120" autocomplete="organization"
           /></label>
           <label class="form-field"
-            ><span>Floor plan</span><input name="plan" type="file" accept="image/png,image/jpeg,image/webp"
+            ><span>Showing requests by email</span
+            ><input name="agent_email" type="email" maxlength="254" autocomplete="email"
           /></label>
           <label class="form-field"
-            ><span>Walkthrough video</span><input name="video" type="file" accept="video/mp4"
+            ><span>Phone</span
+            ><input
+              name="agent_phone"
+              type="tel"
+              maxlength="25"
+              autocomplete="tel"
+              pattern="[+0-9\(\) .\-]{7,25}"
+              title="Enter a phone number with area code"
           /></label>
         </div>
-        <p id="retained"></p>
-      </fieldset>
+      </details>
       <div role="alert" id="editor-note"></div>
       <button class="hud-btn hud-btn-gold">Save draft</button>
     </form>

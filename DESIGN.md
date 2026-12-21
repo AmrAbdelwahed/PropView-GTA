@@ -15,3 +15,7 @@ Use locally served Newsreader for editorial headings, Plus Jakarta Sans for inte
 Keep design variance at 5/10, motion at 4/10 and visual density at 4/10. Let the architecture carry the asymmetry. Group the camera presets in one reachable row, leaving the middle of the scene free. Use a short, interruptible orbit to preserve orientation between viewpoints. Stop rendering once the scene settles. Switch views immediately for reduced motion.
 
 Use an 8px spacing rhythm with 16–24px between groups, a maximum content width of 1080px for the workspace and single-column forms on phones. Native dialogs, persistent labels, a visible focus ring, 44px action targets and polite status text support keyboard and touch interactions. Confirm publishing, unpublishing and irreversible removal.
+
+## Residential listings
+
+For a showing, let buyers browse the agent's own photos and inspect a floor plan before requesting a visit. Use [The Modern House](https://themodernhouse.com/sales-list/the-beach) as a reference for the emphasis on photography, short facts and direct access to plans. Keep PropView's type, colours and controls. Lead with the first exterior image if supplied, keep the price near the address and use ruled sections for details. Never fill missing rooms with stock images. A tap opens the uncropped image. Keep the sun compass north-up with a gold marker and a text equivalent. Distinguish the directional estimate from measured shade.
