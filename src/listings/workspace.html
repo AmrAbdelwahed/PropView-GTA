@@ -11,6 +11,7 @@
   </div>
   <form id="auth-form" class="studio-form">
     <h2 id="auth-title">Sign in</h2>
+    <p id="team-note" hidden>Only project team members can receive confirmation and reset emails.</p>
     <label class="form-field"
       ><span>Email address</span>
       <input name="email" type="email" autocomplete="username" required maxlength="254" />
@@ -20,9 +21,12 @@
       <input name="password" type="password" autocomplete="current-password" required />
     </label>
     <button class="hud-btn hud-btn-gold" id="auth-submit">Sign in</button>
-    <button type="button" class="hud-btn" id="google-login" hidden>Continue with Google</button>
+    <button type="button" id="google-login" hidden>
+      <img alt="Sign in with Google" width="198" height="44" />
+    </button>
     <button type="button" class="text-action" id="reset">Forgot password?</button>
     <button type="button" class="text-action" id="switch-auth">Create an account</button>
+    <button type="button" class="text-action" id="team-login" hidden>Team email sign-in</button>
     <p role="status" id="auth-note"></p>
   </form>
 </section>

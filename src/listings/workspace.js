@@ -1,4 +1,5 @@
 import template from './workspace.html?raw';
+import googleButton from './google-signin.png';
 import { mine, change, saveDraft, deleteDraft } from './api.js';
 
 const el = (id) => document.getElementById(id);
@@ -40,7 +41,10 @@ export async function openWorkspace(root, db) {
     editing,
     revision = 0;
   const url = new URL(location.href);
+  const googleEnabled = import.meta.env.VITE_GOOGLE_AUTH_ENABLED === 'true';
+  const teamEmail = googleEnabled && import.meta.env.VITE_TEAM_EMAIL_ONLY === 'true';
   const labels = {
+    google: 'Sign in or create an account',
     login: 'Sign in',
     signup: 'Create account',
     reset: 'Send reset link',
@@ -51,6 +55,8 @@ export async function openWorkspace(root, db) {
   const badRedirect =
     redirectError || url.searchParams.has('error_description') || fragment.has('error_description');
   const google = el('google-login');
+  if (googleEnabled) google.querySelector('img').src = googleButton;
+  const team = el('team-login');
   const setBusy = (busy) => {
     for (const button of auth.querySelectorAll('button')) button.disabled = busy;
     auth.setAttribute('aria-busy', String(busy));
@@ -58,22 +64,30 @@ export async function openWorkspace(root, db) {
 
   function showAuth(next, info = '') {
     mode = next;
+    const googleOnly = next === 'google';
     el('auth').hidden = false;
     el('listings').hidden = logout.hidden = true;
     el('auth-title').textContent = submit.textContent = labels[next];
     note.textContent = info;
     password.value = '';
-    password.disabled = password.parentElement.hidden = next === 'reset';
+    password.disabled = password.parentElement.hidden = googleOnly || next === 'reset';
     password.autocomplete = next === 'login' ? 'current-password' : 'new-password';
     password.minLength = next === 'login' ? 1 : 10;
     password.placeholder = next === 'login' ? '' : 'At least 10 characters';
-    email.disabled = email.parentElement.hidden = next === 'recover';
+    email.disabled = email.parentElement.hidden = googleOnly || next === 'recover';
+    submit.disabled = submit.hidden = googleOnly;
     el('reset').hidden = next !== 'login';
-    el('switch-auth').hidden = next === 'recover';
+    el('switch-auth').hidden = googleOnly || next === 'recover';
     el('switch-auth').textContent = next === 'login' ? 'Create an account' : 'Back to sign in';
-    google.hidden =
-      !['login', 'signup'].includes(next) || import.meta.env.VITE_GOOGLE_AUTH_ENABLED !== 'true';
+    google.hidden = teamEmail ? !googleOnly : !googleEnabled || !['login', 'signup'].includes(next);
+    team.hidden = !teamEmail || next === 'recover';
+    team.textContent = googleOnly ? 'Team email sign-in' : 'Back to Google sign-in';
+    el('team-note').hidden = team.hidden || googleOnly;
   }
+  team.onclick = () => {
+    showAuth(mode === 'google' ? 'login' : 'google');
+    (mode === 'google' ? google : email).focus();
+  };
   el('switch-auth').onclick = () => showAuth(mode === 'login' ? 'signup' : 'login');
   el('reset').onclick = () => showAuth('reset');
   google.onclick = async () => {
@@ -86,12 +100,13 @@ export async function openWorkspace(root, db) {
       });
       if (error) throw error;
     } catch {
-      note.textContent = 'Google sign-in could not start. Try again or use email.';
+      note.textContent = 'Google sign-in could not start. Please try again.';
       setBusy(false);
     }
   };
   auth.onsubmit = async (event) => {
     event.preventDefault();
+    if (mode === 'google') return;
     const credentials = { email: email.value.trim(), password: password.value };
     note.textContent = 'Please wait…';
     setBusy(true);
@@ -316,9 +331,9 @@ export async function openWorkspace(root, db) {
     else await dashboard(data.session.user);
   } else
     showAuth(
-      'login',
+      teamEmail ? 'google' : 'login',
       redirectError === 'access_denied'
-        ? 'Sign-in was canceled. Try again or use email.'
+        ? 'Sign-in was canceled. You can try again.'
         : error || badRedirect || url.searchParams.has('code')
           ? 'The sign-in link could not be used. Request a new link in this browser.'
           : '',

@@ -9,7 +9,11 @@ const out = process.env.RENDER_OUTPUT;
 if (out) mkdirSync(out, { recursive: true });
 const config = {
   ...localConfig,
-  define: { ...localConfig.define, 'import.meta.env.VITE_GOOGLE_AUTH_ENABLED': '"true"' },
+  define: {
+    ...localConfig.define,
+    'import.meta.env.VITE_GOOGLE_AUTH_ENABLED': '"true"',
+    'import.meta.env.VITE_TEAM_EMAIL_ONLY': '"true"',
+  },
   logLevel: 'error',
   build: { outDir: 'node_modules/.cache/propview/workspace', emptyOutDir: true },
   preview: { host: '127.0.0.1', port: 5173, strictPort: true },
@@ -47,24 +51,36 @@ try {
   };
   await p.goto(url);
   await go('My listings');
-  await p.waitForSelector('#auth-submit');
-  assert.ok(!(await p.isVisible('#sign-out')) && (await p.isVisible('#google-login')));
+  await p.waitForSelector('#google-login');
+  for (const selector of ['#sign-out', '#auth-submit', '#switch-auth', '#reset', '[name=email]', '[name=password]'])
+    assert.ok(!(await p.isVisible(selector)), selector);
   await shot(p, 'login');
+  await p.setViewportSize({ width: 375, height: 812 });
+  await shot(p, 'mobile-login');
+  await go('Team email sign-in');
+  assert.ok(await p.isVisible('#team-note'));
+  assert.ok(await p.locator('[name=email]').evaluate((el) => el === document.activeElement));
+  await shot(p, 'mobile-team');
+  await go('Back to Google sign-in');
+  assert.ok(await p.locator('#google-login').evaluate((el) => el === document.activeElement));
+  await p.setViewportSize({ width: 1280, height: 800 });
   const authorize = local.url + '/auth/v1/authorize';
   let destination;
   await p.route(authorize + '**', async (route) => {
     destination = new URL(route.request().url());
     await route.fulfill({ status: 302, headers: { location: url + '?workspace=1#error=access_denied' } });
   });
-  await go('Continue with Google');
+  assert.ok(await p.locator('#google-login img').evaluate((img) => img.naturalWidth > 0));
+  await go('Sign in with Google');
   await p.getByText(/Sign-in was canceled/).waitFor();
   assert.equal(destination.searchParams.get('provider'), 'google');
   assert.equal(destination.searchParams.get('redirect_to'), url + '?workspace=1');
   assert.ok(destination.searchParams.has('code_challenge'));
   assert.equal(p.url(), url + '?workspace=1');
   await p.unroute(authorize + '**');
+  await go('Team email sign-in');
   await go('Create an account');
-  assert.ok(await p.isVisible('#google-login'));
+  assert.ok(!(await p.isVisible('#google-login')) && (await p.isVisible('#team-note')));
   await fillLogin();
   await go('Create account');
   await p.getByText(/Check your email and confirm/).waitFor();
@@ -140,6 +156,7 @@ try {
   await basic.close();
   console.log('Anonymous branded and unbranded links, media and on-demand 3D passed');
   await go('Sign out');
+  await go('Team email sign-in');
   await p.waitForSelector('#auth-submit');
   await fillLogin();
   await go('Sign in');
@@ -157,6 +174,7 @@ try {
   await p.reload();
   await p.waitForSelector('#empty-list');
   await go('Sign out');
+  await go('Team email sign-in');
   await go('Forgot password?');
   assert.ok(!(await p.isVisible('#google-login')));
   await p.fill('[name=email]', account.email);
@@ -169,6 +187,7 @@ try {
   await go('Set new password');
   await p.waitForSelector('#empty-list');
   await go('Sign out');
+  await go('Team email sign-in');
   await p.waitForSelector('#auth-submit');
   await fillLogin();
   await go('Sign in');

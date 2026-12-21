@@ -5,8 +5,14 @@
 1. For a fresh project apply the SQL files in `supabase/migrations` in timestamp order. Confirm the Data API is enabled for the public schema and the listing-media bucket is private. Keep `propview_private` outside the exposed schemas.
 2. In Authentication → URL Configuration set the site URL to the deployment origin, including the trailing slash. Allow the exact production redirects `https://propview-gta.vercel.app/?workspace=1` and `https://propview-gta.vercel.app/?workspace=recover`. Adjust these if the domain changes. Keep email confirmation on. Users should open email links in the browser that started the flow for PKCE verification. Configure custom SMTP before sending email to external customers.
 3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel production and rebuild. Only browser-safe publishable keys belong here. Keep preview projects isolated. Without both variables the existing demo remains available.
-4. For Google sign-in create a Web application client in the PropView Google Cloud project with an external audience. The origin is `https://propview-gta.vercel.app` and the authorized redirect is `https://slraxkxewefxkpurnlca.supabase.co/auth/v1/callback` for production. Store the client ID and secret only in Supabase Auth → Providers → Google. Publish the Google audience and verify the provider before setting `VITE_GOOGLE_AUTH_ENABLED=true` on production and rebuilding. The Google Maps browser key is unrelated.
+4. For Google sign-in create a Web application client in the PropView Google Cloud project with an external audience. The origin is `https://propview-gta.vercel.app` and the authorized redirect is `https://slraxkxewefxkpurnlca.supabase.co/auth/v1/callback` for production. Store the client ID and secret only in Supabase Auth → Providers → Google. Verify the provider before setting `VITE_GOOGLE_AUTH_ENABLED=true` and rebuilding. The Google Maps browser key is unrelated.
 5. Verify registration, email confirmation, password recovery, a private draft, publication, revocation and deletion with a test account and separate signed-out browser. Use a staging database for automated writes.
+
+## Free setup
+
+Set `VITE_GOOGLE_AUTH_ENABLED=true` and `VITE_TEAM_EMAIL_ONLY=true` for Google registration with a separate team email form. The latter flag controls presentation only. Supabase's default mailer restricts delivery to project team members. Keep email confirmation enabled. Never use this UI flag to authorize access to data.
+
+Google's [Testing exception](https://support.google.com/cloud/answer/15549945) allows external users to sign in without a tester list when requesting only basic identity scopes. Do not add other scopes. For formal production publishing, complete Google's [homepage, privacy, terms and domain requirements](https://developers.google.com/identity/protocols/oauth2/policies). Once custom SMTP is verified, set `VITE_TEAM_EMAIL_ONLY=false` and rebuild to expose public email registration.
 
 ## Transactional email
 
