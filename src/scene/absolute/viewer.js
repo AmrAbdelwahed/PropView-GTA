@@ -7,7 +7,7 @@ import sky from './sky.glsl?raw';
 import vertexShader from './architecture.vert?raw';
 import surfaces from './architecture.frag?raw';
 
-const sun = new THREE.Vector3(0.8, 0.93, -0.33).normalize();
+const sun = new THREE.Vector3(0.92, 0.81, 0.34).normalize();
 function buildScene(scene, model, panorama, compact) {
   panorama.wrapS = THREE.RepeatWrapping;
   panorama.generateMipmaps = false;
@@ -30,7 +30,8 @@ function buildScene(scene, model, panorama, compact) {
       void main() { gl_FragColor = vec4(sky(normalize(ray)),1.); }`,
     }),
   );
-  dome.renderOrder = -1;
+  // Let the depth buffer reject sky pixels behind opaque buildings.
+  dome.renderOrder = 1;
   scene.add(dome);
   const lamp = new THREE.DirectionalLight();
   lamp.castShadow = true;
@@ -47,7 +48,7 @@ function buildScene(scene, model, panorama, compact) {
     radius: 1.25,
   });
   scene.add(lamp, lamp.target);
-  scene.fog = new THREE.FogExp2(0xdad8d2, 0.00036);
+  scene.fog = new THREE.FogExp2(0xc1cfda, 0.00036);
 
   const material = (options) =>
     new THREE.ShaderMaterial({
@@ -60,12 +61,13 @@ function buildScene(scene, model, panorama, compact) {
   const opaque = material({});
   const glass = material({ transparent: true, depthWrite: false });
   const geometry = (name) => model.getObjectByName(name).geometry;
+  const patios = [];
   const tiers = [];
   for (const { center, floors, roof: roofY } of towers) {
     const { x, z } = center;
     const isSouth = center === towers[0].center;
     const matrix = new THREE.Matrix4();
-    const tower = { x, z, bounds: [], parts: [] };
+    const tower = { x, z, bounds: [], parts: [], patioStart: patios.length };
     tiers.push(tower);
     for (const name of ['Distant', 'Guard', 'Roof']) {
       const roof = name === 'Roof';
@@ -83,6 +85,15 @@ function buildScene(scene, model, panorama, compact) {
         matrix.setPosition(x, y, z);
         mesh.setMatrixAt(i, matrix);
         if (name === 'Distant') {
+          // Stagger small groups on occupied balconies, keeping clear of
+          // the glass fins. Deterministic so every visit has the same view.
+          for (const bay of [level * 7 % 10, (level * 3 + 5) % 10]) {
+            const angle = (bay + .5 + .24 * Math.sin(level * 14 + bay)) * Math.PI / 5;
+            const c = Math.cos(angle), s = -Math.sin(angle);
+            const local = new THREE.Matrix4().makeRotationY(Math.atan2(c / 21.4, s / 13.5));
+            local.setPosition(21.4*c,0,13.5*s);
+            patios.push(local.premultiply(matrix));
+          }
           const bounds = new THREE.Box3(
             new THREE.Vector3(-22.6, -0.31, -14.7),
             new THREE.Vector3(22.6, 2.76, 14.7),
@@ -99,6 +110,11 @@ function buildScene(scene, model, panorama, compact) {
       }
     }
   }
+  const terrace = new THREE.InstancedMesh(geometry('Terrace'), opaque, patios.length);
+  patios.forEach((transform, i) => terrace.setMatrixAt(i, transform));
+  terrace.frustumCulled = false;
+  terrace.receiveShadow = terrace.castShadow = true;
+  scene.add(terrace);
   const siteMaterial = material({ defines: { DISTRICT: 1 } });
   entrances(scene, siteMaterial);
   const addDistrict = (canopy) => {
@@ -120,6 +136,9 @@ function buildScene(scene, model, panorama, compact) {
     // the renderer can upload new transforms for both together.
     const keepFullRange = lamp.shadow.needsUpdate || previousShadowPass;
     previousShadowPass = lamp.shadow.needsUpdate;
+    const close = tiers.some(({x,z}) => Math.hypot(camera.position.x-x,camera.position.z-z) < 125);
+    terrace.geometry = geometry(close ? 'Terrace' : 'TerraceDistant');
+    let rangeChanged = false;
     for (const tower of tiers) {
       const { x, z, parts, bounds } = tower;
       const near = Math.hypot(camera.position.x - x, camera.position.z - z) < 78;
@@ -133,6 +152,7 @@ function buildScene(scene, model, panorama, compact) {
         while (end > first && !frustum.intersectsBox(bounds[end - 1])) end--;
       }
       if (first === tower.first && end === tower.end) continue;
+      rangeChanged = true;
       tower.first = first;
       tower.end = end;
       for (const { mesh, matrices } of parts) {
@@ -140,6 +160,13 @@ function buildScene(scene, model, panorama, compact) {
         mesh.instanceMatrix.array.set(matrices.subarray(first * 16, end * 16));
         mesh.instanceMatrix.needsUpdate = true;
       }
+    }
+    if (rangeChanged) {
+      terrace.count = 0;
+      for (const { first, end, patioStart } of tiers) {
+        for (let i = first * 2; i < end * 2; i++) terrace.setMatrixAt(terrace.count++, patios[patioStart+i]);
+      }
+      terrace.instanceMatrix.needsUpdate = true;
     }
   };
   return { updateDetail, addDistrict };
@@ -158,7 +185,9 @@ export async function openTower(host, floor, signal, onContext) {
   const canvas = renderer.domElement;
   const camera = new THREE.PerspectiveCamera(42, 1, 0.85, 4800);
   const { updateDetail, addDistrict } = buildScene(scene, model, panorama, canvas.clientWidth < 768);
-  let map, refineTimer, frame, preset;
+  let map, refineTimer, frame, preset, flight;
+  let preparing = true;
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   async function fallback() {
     map = null;
     onContext(false);
@@ -167,16 +196,69 @@ export async function openTower(host, floor, signal, onContext) {
     addDistrict(canopy);
     requestDraw();
   }
-  map = host.useTowerMap({ scene, camera, origin: south, mask: maskTowers }, requestDraw, fallback, signal);
-  if (map) onContext(true);
-  else await fallback();
-  if (signal.aborted) return;
+  function releaseScene() {
+    const resources = new Set([panorama]);
+    function collect(object) {
+      if (object.isInstancedMesh) resources.add(object);
+      if (object.isMesh) {
+        resources.add(object.geometry);
+        resources.add(object.material);
+        if (object.material.map) resources.add(object.material.map);
+      }
+      if (object.shadow) resources.add(object.shadow);
+    }
+    scene.traverse(collect);
+    model.traverse(collect);
+    for (const resource of resources) resource.dispose();
+  }
+  // Warm only our own shaders, before the shared map joins the scene.
+  // compileAsync captures the lighting state synchronously and then polls
+  // the driver. Keep resources alive until that polling has finished.
+  const live = host.isLiveTilesActive;
+  if (!live) await fallback();
+  if (signal.aborted) return releaseScene();
+  function compileTower() {
+    const shadows = renderer.shadowMap.enabled;
+    try {
+      renderer.shadowMap.enabled = true;
+      return renderer.compileAsync(scene, camera);
+    } finally {
+      renderer.shadowMap.enabled = shadows;
+    }
+  }
+  try {
+    await compileTower();
+  } catch (error) {
+    releaseScene();
+    throw error;
+  }
+  if (signal.aborted) return releaseScene();
+  if (live) {
+    map = host.useTowerMap({ scene, camera, origin: south, mask: maskTowers }, requestDraw, fallback, signal);
+    if (map) onContext(true);
+    else await fallback();
+    if (signal.aborted) return releaseScene();
+  }
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
   controls.minPolarAngle = 1.02;
   controls.rotateSpeed = 0.55;
-  function draw() {
+  function draw(now) {
     frame = undefined;
+    if (flight) {
+      const { start, from, to, focus, target, bearing, turn, radius, endRadius } = flight;
+      const t = motion.matches ? THREE.MathUtils.smoothstep(now - start, 0, 720) : 1;
+      controls.target.lerpVectors(focus, target, t);
+      // Orbit around 60 Absolute instead of cutting through its floor plates.
+      const angle = bearing + turn * t;
+      const distance = THREE.MathUtils.lerp(radius, endRadius, t);
+      camera.position.set(Math.sin(angle)*distance, THREE.MathUtils.lerp(from.y,to.y,t), Math.cos(angle)*distance);
+      if (t < 1) requestDraw();
+      else {
+        camera.position.copy(to);
+        flight = null;
+      }
+    }
     // Stay outside the neighbouring tower when orbiting the south façade.
     if (preset !== 'towers' && Math.hypot(camera.position.x - twin.x, camera.position.z - twin.z) < 24) {
       camera.position.sub(controls.target).setLength(45).add(controls.target);
@@ -185,10 +267,11 @@ export async function openTower(host, floor, signal, onContext) {
     // open southern approach. The overview stays above nearby tree cover.
     const approach = Math.atan2(camera.position.x, -camera.position.z);
     const clearance = THREE.MathUtils.smoothstep(Math.abs(approach + .33), .23, .55);
-    const minimum = preset === 'street' ? 3.5 + 16*clearance : 23;
+    const minimum = preset === 'street' || flight ? 3.5 + 16*clearance : 23;
     camera.position.y = Math.max(camera.position.y, minimum);
     camera.lookAt(controls.target);
-    map?.update();
+    // Do not queue a skyline's worth of transient viewpoints during a flight.
+    if (!flight) map?.update();
     if (map?.fading) requestDraw();
     updateDetail(camera);
     // Share the map's context without changing its shadow or tone mapping policy.
@@ -201,7 +284,7 @@ export async function openTower(host, floor, signal, onContext) {
     }
   }
   function requestDraw() {
-    if (!frame && !signal.aborted && !document.hidden) frame = requestAnimationFrame(draw);
+    if (!preparing && !frame && !signal.aborted && !document.hidden) frame = requestAnimationFrame(draw);
   }
   function resize() {
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
@@ -209,30 +292,46 @@ export async function openTower(host, floor, signal, onContext) {
     requestDraw();
   }
   const buttons = document.querySelectorAll('[data-tower-view]');
-  function select(name) {
+  function select(name, animate = false) {
+    const from = camera.position.clone();
+    const focus = controls.target.clone();
+    flight = null;
     preset = name;
     for (const button of buttons)
       button.setAttribute('aria-pressed', String(button.dataset.towerView === name));
     const wide = name === 'towers',
       street = name === 'street';
-    const overviewHeight = canvas.clientWidth < 360 ? 106 : 94;
-    const height = wide ? overviewHeight : street ? 10 : slabY(floor) + 1.5;
+    const overviewHeight = canvas.clientWidth < 360 ? 120 : canvas.clientWidth < 540 ? 105 : 94;
+    const height = wide ? overviewHeight : street ? 6.8 : slabY(floor) + 1.5;
     controls.target.set(wide ? twin.x / 2 : 0, height, wide ? twin.z / 2 : 0);
     controls.minDistance = wide ? 105 : street ? 33 : 29;
     controls.maxDistance = wide ? 425 : street ? 50 : 180;
     controls.maxPolarAngle = street ? 2.06 : wide ? 1.81 : 1.89;
-    const overviewDistance = canvas.clientWidth < 360 ? 425 : canvas.clientWidth < 851 ? 399 : 343;
-    const distance = wide ? overviewDistance : street ? 39 : 48;
+    const overviewDistance = canvas.clientWidth < 360 ? 425 : canvas.clientWidth < 851 ? 399 : 333;
+    const distance = wide ? overviewDistance : street ? 45 : 46;
     const direction = wide
-      ? new THREE.Vector3(0.71, 0.034, -0.71)
+      ? new THREE.Vector3(.85, .145, -.53)
       : street
-        ? new THREE.Vector3(-.34, -.16, -.94)
-        : new THREE.Vector3(0.49, 0.12, -0.87);
+        ? new THREE.Vector3(-.22, -.062, -.98)
+        : new THREE.Vector3(.71, .22, -.70);
     camera.position.copy(controls.target).add(direction.normalize().multiplyScalar(distance));
     controls.update();
+    if (animate && motion.matches && from.distanceTo(camera.position) > .01) {
+      const to = camera.position.clone();
+      const bearing = Math.atan2(from.x, from.z);
+      const delta = Math.atan2(to.x, to.z) - bearing;
+      flight = {
+        start: performance.now(), from, to, focus, target: controls.target.clone(),
+        bearing, turn: Math.atan2(Math.sin(delta), Math.cos(delta)),
+        radius: Math.hypot(from.x,from.z), endRadius: Math.hypot(to.x,to.z),
+      };
+      camera.position.copy(from);
+      controls.target.copy(focus);
+    }
     requestDraw();
   }
   function action(key) {
+    flight = null;
     if (key === 'Home') return select(preset);
     const offset = camera.position.clone().sub(controls.target);
     if (key === '+' || key === '=' || key === '-') offset.multiplyScalar(key === '-' ? 1.15 : 1 / 1.15);
@@ -241,7 +340,7 @@ export async function openTower(host, floor, signal, onContext) {
     controls.update();
   }
   for (const button of buttons)
-    button.addEventListener('click', () => select(button.dataset.towerView), { signal });
+    button.addEventListener('click', () => select(button.dataset.towerView, true), { signal });
   for (const button of document.querySelectorAll('[data-tower-key]')) {
     button.addEventListener('click', () => action(button.dataset.towerKey), { signal });
   }
@@ -259,6 +358,7 @@ export async function openTower(host, floor, signal, onContext) {
     },
     { signal },
   );
+  controls.addEventListener('start', () => { flight = null; });
   controls.addEventListener('change', () => {
     if (map && !map.disposed) {
       map.setMoving(true);
@@ -296,24 +396,12 @@ export async function openTower(host, floor, signal, onContext) {
       cancelAnimationFrame(frame);
       controls.dispose();
       canvas.style.touchAction = 'none';
-      const resources = new Set([panorama]);
-      function collect(object) {
-        if (object.isInstancedMesh) resources.add(object);
-        if (object.isMesh) {
-          resources.add(object.geometry);
-          resources.add(object.material);
-          if (object.material.map) resources.add(object.material.map);
-        }
-        if (object.shadow) resources.add(object.shadow);
-      }
-      scene.traverse(collect);
-      model.traverse(collect);
-      for (const resource of resources) resource.dispose();
+      releaseScene();
     },
     { once: true },
   );
   resize();
   select('towers');
-  cancelAnimationFrame(frame);
+  preparing = false;
   draw();
 }

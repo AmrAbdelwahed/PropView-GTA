@@ -80,7 +80,7 @@ export function initStudioAndCheckout({
   geocodeBtn?.addEventListener('click', async () => {
     const apiKey = import.meta.env?.VITE_GOOGLE_MAPS_3D_TILES_KEY;
     if (!apiKey) {
-      onNotify?.('Live Geocoding uses VITE_GOOGLE_MAPS_3D_TILES_KEY — or type Lat/Lng manually.');
+      onNotify?.('Live Geocoding uses VITE_GOOGLE_MAPS_3D_TILES_KEY - or type Lat/Lng manually.');
       return;
     }
     const prevText = geocodeBtn.textContent;
@@ -103,7 +103,7 @@ export function initStudioAndCheckout({
   // 1-Click Sample Square One Condo Preset
   document.getElementById('btn-fill-sq1-sample')?.addEventListener('click', () => {
     mlsInput.value = 'Sample · 58 DOM Rescue';
-    titleInput.value = '3880 Duke of York Blvd #3208 — 2BR + Den';
+    titleInput.value = '3880 Duke of York Blvd #3208 - 2BR + Den';
     corridorSelect.value = 'square-one';
     floorInput.value = '32';
     exposureSelect.value = 'SE';
@@ -157,20 +157,20 @@ export function initStudioAndCheckout({
       uploadedFiles.length > 0
         ? uploadedFiles.map((file, idx) => ({
             src: URL.createObjectURL(file),
-            caption: `Uploaded Keyframe ${idx + 1} — ${file.name}`,
+            caption: `Uploaded Keyframe ${idx + 1} - ${file.name}`,
           }))
         : [
             {
               src: '/media/photos/gta-sq1-entry.jpg',
-              caption: 'Original Listing Photo 1 — Entry & Kitchen Island',
+              caption: 'Original Listing Photo 1 - Entry & Kitchen Island',
             },
             {
               src: '/media/photos/gta-sq1-mid.jpg',
-              caption: 'Original Listing Photo 2 — Hardwood Living Salon',
+              caption: 'Original Listing Photo 2 - Hardwood Living Salon',
             },
             {
               src: '/media/photos/gta-sq1-window.jpg',
-              caption: 'Original Listing Photo 3 — Wrap Balcony Skyline View',
+              caption: 'Original Listing Photo 3 - Wrap Balcony Skyline View',
             },
           ];
 

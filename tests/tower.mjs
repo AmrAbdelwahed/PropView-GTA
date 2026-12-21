@@ -39,7 +39,7 @@ export async function checkTower({ page, url, tiles, snapshot, click, draws }) {
     await page.waitForTimeout(150);
     const result = await page.evaluate(() => window.measure);
     assert.ok(result.calls > 0 && result.calls <= 12, JSON.stringify(result));
-    assert.ok(result.triangles > 10000 && result.triangles < 200000, JSON.stringify(result));
+    assert.ok(result.triangles > 10000 && result.triangles < 145000, JSON.stringify(result));
     return result;
   };
   await page.goto(url + '?tour=sq1-3804&view=building');
@@ -64,6 +64,7 @@ export async function checkTower({ page, url, tiles, snapshot, click, draws }) {
   await snapshot(tiles ? 'hybrid-facade' : 'facade');
   const near = await measure('+');
   assert.ok(near.triangles < overview.triangles, 'Close view should cull offscreen floors');
+  assert.ok(near.triangles < 105000, 'Close view should stay within the façade budget');
   console.log('Tower draw calls and triangles per interaction', { overview, near });
   await view('street');
   await snapshot(tiles ? 'hybrid-street' : 'street');
@@ -74,6 +75,7 @@ export async function checkTower({ page, url, tiles, snapshot, click, draws }) {
   await page.mouse.up();
   await page.waitForFunction((n) => window.draws > n, prior);
   await view('towers');
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   for (const [width, height] of [
     [820, 1024],
     [390, 844],
@@ -92,6 +94,19 @@ export async function checkTower({ page, url, tiles, snapshot, click, draws }) {
     assert.ok(fits, 'Controls must fit ' + width + 'x' + height);
     await snapshot((tiles ? 'hybrid-' : 'twins-') + width);
   }
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+  await page.setViewportSize({width: 1280, height: 800});
+  await page.waitForTimeout(450);
+  const start = await draws();
+  await view('facade');
+  await page.waitForFunction(n => window.draws >= n + 2, start);
+  await page.waitForTimeout(1100);
+  const end = await draws();
+  await page.waitForTimeout(400);
+  assert.equal(await draws(), end, 'A camera flight must finish and return to idle');
+  await view('street');
+  await page.keyboard.press('Home');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await mode('actual');
   await page.waitForSelector('#capture-tools');
   await mode('explore');

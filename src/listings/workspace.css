@@ -13,7 +13,7 @@
   cursor: pointer;
 }
 #workspace a {
-  color: var(--accent-brass);
+  color: var(--accent);
 }
 #workspace :is(.wordmark, .hud-btn) {
   text-decoration: none;
@@ -28,10 +28,10 @@
   box-shadow: none;
 }
 #workspace .hud-btn-gold {
-  color: var(--accent-brass-ink);
+  color: var(--accent-ink);
 }
 #workspace :focus-visible {
-  outline: 2px solid var(--accent-brass);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 #workspace .desk-top,
@@ -54,7 +54,7 @@
   color: var(--ink-primary);
 }
 #workspace .wordmark span {
-  color: var(--accent-brass);
+  color: var(--accent);
 }
 #workspace :is(h1, h2) {
   font: 500 clamp(2.25rem, 5vw, 3.7rem) / 1.1 var(--font-serif);
@@ -78,17 +78,19 @@
   overflow: hidden;
 }
 #workspace .auth-art {
+  color: #f4f8f8;
   background:
-    linear-gradient(0deg, rgba(22, 17, 14, 0.98), rgba(22, 17, 14, 0.58) 50%, transparent 90%),
+    linear-gradient(0deg, rgba(13, 25, 30, 0.98), rgba(13, 25, 30, 0.58) 50%, transparent 90%),
     url('/media/photos/gta-sq1-window.jpg') center / cover;
   display: flex;
   flex-direction: column;
   justify-content: end;
   padding: clamp(1.25rem, 4vw, 3.2rem);
 }
+#workspace .auth-art .eyebrow { color: #bce9df; }
 #workspace .auth-art p {
   max-width: 36ch;
-  color: var(--ink-primary);
+  color: inherit;
 }
 #workspace #auth-form {
   background: var(--surface-card);
@@ -117,7 +119,7 @@
 #workspace .text-action {
   background: none;
   border: 0;
-  color: var(--accent-brass);
+  color: var(--accent);
   font: inherit;
   font-size: 0.9rem;
   padding: 0.35rem;
@@ -129,7 +131,7 @@
   width: 100%;
   min-height: 44px;
   font: 1rem var(--font-sans);
-  background: var(--bg-obsidian);
+  background: var(--surface-base);
   color: var(--ink-primary);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -166,11 +168,11 @@
   font-size: 1.55rem;
 }
 #workspace :is(#auth-note, #desk-status, #editor-note):not(:empty) {
-  color: var(--accent-brass);
+  color: var(--accent);
   margin: 0.6rem 0;
 }
 #workspace .tour-sheet strong {
-  color: var(--accent-brass);
+  color: var(--accent);
   font: 1.8rem var(--font-serif);
 }
 #workspace .tour-description {

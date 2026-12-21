@@ -262,10 +262,6 @@ export class DubaiWindowScene {
     this._disposeGoogleTiles();
     this.towerFallback?.();
     this._setStatus('preview', message);
-    this._rebuildWorldForManifest(this.manifest);
-    this._updateTraffic(0);
-    this.scene.environment = createSkyProbe();
-    this.setTimeOfDay(this.timeOfDay);
     const preset = REGION_CAMERA_PRESETS[this.regionId][this.activeCameraPreset];
     this.cameraTween = null;
     this.camera.position.copy(preset.position);
@@ -1688,7 +1684,15 @@ export class DubaiWindowScene {
 
   _animate(now) {
     this._raf = null;
-    if (document.hidden) return;
+    if (document.hidden || this.photoActive) return;
+    // Tower and photo deep links can skip the entire generated city until Explore opens.
+    if (!this.isLiveTilesActive && !this.worldGroup) {
+      this._rebuildWorldForManifest(this.manifest);
+      this._updateTraffic(0);
+      this.scene.environment = createSkyProbe();
+      this.setTimeOfDay(this.timeOfDay);
+      this._updateHighlightStates();
+    }
     const dt = Math.min((now - (this.lastFrame ?? now - 16)) / 1000, 0.05);
     this.lastFrame = now;
     const animatePreview = !this.isLiveTilesActive && !this.motion.matches;

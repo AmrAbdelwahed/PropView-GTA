@@ -49,7 +49,7 @@ test('Absolute World floor modules match at both detail levels and fit the asset
   const dir = new URL('../public/models/absolute-world/',import.meta.url);
   const assets = ['floor.glb','canopy.webp','sky.webp'];
   const files = await Promise.all(assets.map(name=>stat(new URL(name,dir))));
-  assert.ok(files.reduce((sum,file)=>sum+file.size,0)<500000);
+  assert.ok(files.reduce((sum,file)=>sum+file.size,0)<450000);
   const data = await readFile(new URL('floor.glb',dir));
   const {scene} = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer,'');
   const mesh = name=>scene.getObjectByName(name).geometry;
@@ -58,7 +58,10 @@ test('Absolute World floor modules match at both detail levels and fit the asset
   assert.ok(floor.boundingBox.equals(distant.boundingBox));
   assert.ok(mesh('Guard').boundingBox.max.y > 1);
   assert.ok(mesh('Roof').boundingBox.max.y > 6);
-  for (const part of [floor,distant,mesh('Guard'),mesh('Roof')]) {
+  const terrace = mesh('Terrace'), distantTerrace = mesh('TerraceDistant');
+  assert.ok(distantTerrace.index.count <= terrace.index.count / 5);
+  assert.ok(terrace.boundingBox.min.y >= 0 && terrace.boundingBox.max.y < 1.5);
+  for (const part of [floor,distant,mesh('Guard'),mesh('Roof'),terrace,distantTerrace]) {
     for (const attribute of Object.values(part.attributes)) {
       assert.ok(attribute.array.every(Number.isFinite));
     }

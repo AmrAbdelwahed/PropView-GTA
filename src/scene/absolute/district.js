@@ -52,7 +52,23 @@ export function entrances(scene, material) {
         box(sign * 4.7, 0.61, 15 + j * 1.22, 0.18, 0.064, 0.18, stone);
       }
       box(sign * 6.6, 0, 18, 0.36, 3.6, 0.36, trim);
+      // Low stone borders sit entirely inside the clipped footprint.
+      for (let j = 0; j < 3; j++) {
+        const x = sign * (7.7 + 2.18 * j);
+        const z = 14.9 - .55 * j;
+        box(x, .09, z, 2.18, .43, 1.58, stone);
+        box(x, .51, z, 2.2, .06, 1.62, trim);
+        for (let k = -2; k <= 2; k++) {
+          box(x + k*.42, .57, z, .46, .43 + .095*Math.sin(j*13+k), 1.24, [5,0,0]);
+        }
+      }
+      // Slender stone piers and paired pulls give the lobby doors depth.
+      box(sign * 4.9, 0, 14.08, .25, 3.55, .27, stone);
+      box(sign * 1.91, .14, 14.14, .07, 3.22, .08, stone);
+      box(sign * .27, .83, 14.25, .052, 1.3, .08, [ .82,.67,.43 ]);
     }
+    box(0, 3.08, 14.16, 4.15, .37, .32, trim);
+    box(0, 3.05, 14.26, 4.1, .036, .09, [1,.85,.6]);
   }
 
   const entries = new THREE.InstancedMesh(new THREE.BoxGeometry(), material, blocks.length);
@@ -81,7 +97,7 @@ export function district(scene, material, map) {
   // Boulevards, crosswalks, light poles and parked cars.
   for (const z of [-43, 93]) {
     for (let x = -40; x < 90; x += 13) {
-      if (x === 38 || x === -1) continue;
+      if (x === 38 || x === -1 || (z < 0 && x === -14)) continue;
       const side = Math.sign(z);
       trees.push([x, z - side * 14, 6 + random() * 7]);
       box(x, 0, z - side * 11, 0.16, 7, 0.16, trim);
@@ -94,6 +110,10 @@ export function district(scene, material, map) {
     for (const x of [-40, 84]) {
       for (let i = -9; i < 10; i++) box(x, 0.008, z + i, 3, 0.01, 0.44, stone);
     }
+  }
+  // Frame the entry with planting on either side of the driveway.
+  for (const x of [-31, 74]) {
+    for (let z = -21; z < 78; z += 9) trees.push([x, z, 7 + random() * 6]);
   }
   for (let i = 0; i < 2250; i++) {
     const x = random() * 900 - 450,

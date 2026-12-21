@@ -2,6 +2,7 @@
 #include <shadowmap_pars_vertex>
 varying vec3 point, face, local;
 varying vec2 profile;
+varying float floorY;
 #ifdef DISTRICT
   varying vec3 finish;
 #endif
@@ -10,6 +11,7 @@ void main() {
   mat4 transform = modelMatrix * instanceMatrix;
   vec4 worldPosition = transform * vec4(position, 1.);
   point = worldPosition.xyz;
+  floorY = transform[3].y;
   local = position;
   profile = uv;
   mat3 basis = mat3(transform);

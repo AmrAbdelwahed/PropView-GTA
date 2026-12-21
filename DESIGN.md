@@ -1,7 +1,17 @@
 # PropView GTA
 
-People managing listings should be able to save a draft and understand who can see it. Buyers should land on the property and its media, with 3D available on request.
+Agents need to save a draft, know who can see it and open a tour during a showing. Buyers land on property media and can choose **View tower**. Keep the agent’s imagery in focus. Reserve sample photography for the demo and sign-in page.
 
-Use the existing tower viewer and its property drawer as the visual reference. Keep the warm obsidian background, Newsreader headings, Plus Jakarta Sans controls, small brass JetBrains Mono labels and sparing brass emphasis on the primary action. Reuse the semantic tokens in `src/style.css`. Use quiet rules between listings, with the agent’s original imagery as the focal point on a buyer page. Reserve sample photography for the demo and sign-in page.
+## Architecture and colour
 
-Use an 8px spacing rhythm with 16–24px between groups, a maximum content width of 1080px and single-column forms on phones. Native dialogs, persistent labels, a visible focus ring, 44px action targets and polite status text support keyboard and touch interactions. Confirm publishing, unpublishing and irreversible removal. Keep reduced-motion transitions off. Never present the map simulation as a captured view.
+The reference for Absolute World is [Jonathan Leijonhufvud’s photography](https://jlap.com/en/projects/commissioned/absolute-towers/). Preserve the continuous light balcony edges, blue glazed recesses and two distinct silhouettes. Keep the opening camera clear of the navigation and credit line. Label simulations and illustrative details separately from captured views.
+
+Use the semantic tokens in `src/style.css` for both the viewer and workspace. Follow the device colour scheme. In daylight use silver (#f5f8f8), graphite text (#152327) and a deep teal action (#155d56). In the dark use graphite (#12191c), silver text (#f3f7f7) and a sea glass action (#a2dbcf). Reserve accent colour for selections, links, focus and the primary action. Use near-opaque surfaces over changing imagery.
+
+Use locally served Newsreader for editorial headings, Plus Jakarta Sans for interface text and JetBrains Mono for measurements and short labels. Separate listings with quiet rules. Use 6px corners for small controls, 10px for panels and 14px for larger surfaces.
+
+## Layout and motion
+
+Keep design variance at 5/10, motion at 4/10 and visual density at 4/10. Let the architecture carry the asymmetry. Group the camera presets in one reachable row, leaving the middle of the scene free. Use a short, interruptible orbit to preserve orientation between viewpoints. Stop rendering once the scene settles. Switch views immediately for reduced motion.
+
+Use an 8px spacing rhythm with 16–24px between groups, a maximum content width of 1080px for the workspace and single-column forms on phones. Native dialogs, persistent labels, a visible focus ring, 44px action targets and polite status text support keyboard and touch interactions. Confirm publishing, unpublishing and irreversible removal.

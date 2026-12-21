@@ -18,6 +18,9 @@
     "vite": "^8.0.0"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@supabase/supabase-js": "^2.120.1",
     "3d-tiles-renderer": "^0.5.5",
     "three": "^0.183.2"

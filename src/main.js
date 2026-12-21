@@ -747,7 +747,7 @@ export async function initApp(savedTour) {
 
     if (!webhookUrl) {
       bookingDialog.close();
-      showToast('Demo showing request received — connect VITE_BOOKING_WEBHOOK_URL for live lead alerts.');
+      showToast('Demo showing request received - connect VITE_BOOKING_WEBHOOK_URL for live lead alerts.');
       return;
     }
 
@@ -772,7 +772,7 @@ export async function initApp(savedTour) {
       if (bookingConfirmMsg) {
         bookingConfirmMsg.textContent = `Could not reach booking webhook (${err.message}). Please try again.`;
       }
-      showToast('Showing request delivery failed — check webhook URL.');
+      showToast('Showing request delivery failed - check webhook URL.');
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
@@ -805,7 +805,7 @@ export async function initApp(savedTour) {
     if (activeUnit) {
       openLightbox(
         withBase(activeUnit.floorPlan),
-        `${activeUnit.code} — ${activeUnit.title} Floor Plan`
+        `${activeUnit.code} - ${activeUnit.title} Floor Plan`
       );
     }
   });

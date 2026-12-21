@@ -3,17 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PropView GTA — Mississauga &amp; Toronto 3D Sun-View &amp; Wan 2.2 MLS Walkthroughs</title>
+    <title>PropView GTA - Mississauga &amp; Toronto 3D Sun-View &amp; Wan 2.2 MLS Walkthroughs</title>
     <meta
       name="description"
       content="Ontario PropTx & RECO-compliant 3D balcony sun-path explorer and Wan 2.2 FLF2V apartment walkthrough & 9:16 Reel studio for Mississauga Square One, Port Credit, and Downtown Toronto real estate."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
@@ -28,7 +23,7 @@
       </div>
 
       <!-- Full-bleed Three.js 3D Canvas Container -->
-      <div id="scene-canvas" aria-label="Interactive 3D view of Mississauga Square One and Toronto skyline"></div>
+      <div id="scene-canvas" role="region" aria-label="Interactive 3D view of Mississauga Square One and Toronto skyline"></div>
 
       <!-- Floating Cursor Hover Tooltip for 3D Buildings -->
       <div id="building-hover-card" class="hover-card" hidden aria-live="polite">
@@ -56,7 +51,7 @@
 
         <header class="brand-block">
           <span class="eyebrow" id="project-coords">43.5939° N · 79.6352° W · SQUARE ONE → TORONTO HARBOUR</span>
-          <h1 id="project-title">PropView GTA — Mississauga &amp; Toronto</h1>
+          <h1 id="project-title">PropView GTA - Mississauga &amp; Toronto</h1>
           <p class="brand-subtitle" id="project-subtitle">
             Click any condo tower to inspect 43.6° N balcony sun-views, iGUIDE floor plans, 16:9 MLS tours &amp; 9:16 Reels
           </p>
@@ -219,7 +214,7 @@
             <span>Unlock unwatermarked 1080p 9:16 Reel download + PropTx Unbranded MLS link.</span>
           </div>
           <button type="button" id="btn-open-checkout" class="unlock-cta-btn">
-            Unlock — $79 CAD
+            Unlock - $79 CAD
           </button>
         </div>
 
@@ -401,7 +396,7 @@
                 <input
                   type="text"
                   id="studio-title"
-                  value="3880 Duke of York Blvd #3208 — 2BR + Den"
+                  value="3880 Duke of York Blvd #3208 - 2BR + Den"
                   required
                 />
               </label>
@@ -454,7 +449,7 @@
                 <input type="text" id="studio-price" value="$599,000 CAD (or $2,650/mo)" required />
               </label>
               <label class="form-field">
-                <span>Upload Listing Photos (Optional — uses Square One HDR set if empty)</span>
+                <span>Upload Listing Photos (Optional - uses Square One HDR set if empty)</span>
                 <input type="file" id="studio-photos-input" accept="image/*" multiple />
               </label>
             </div>
@@ -533,7 +528,7 @@
                 <li>Includes RECO Oct 2026 AI Disclosure &amp; Original Stills Comparison</li>
               </ul>
               <button type="button" id="btn-confirm-stripe-unlock" class="unlock-cta-btn full-width">
-                Unlock Clean Tour &amp; 9:16 Reel — $79 CAD
+                Unlock Clean Tour &amp; 9:16 Reel - $79 CAD
               </button>
             </div>
 
@@ -547,7 +542,7 @@
                 <li>Priority 24-Hour Concierge Turnaround</li>
               </ul>
               <button type="button" id="btn-confirm-stripe-pro" class="hud-btn full-width">
-                Start 5-Listing Pro Plan — $199/mo →
+                Start 5-Listing Pro Plan - $199/mo →
               </button>
             </div>
           </div>

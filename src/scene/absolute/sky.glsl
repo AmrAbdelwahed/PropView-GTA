@@ -7,6 +7,6 @@ vec3 sky(vec3 ray) {
   // Ignore the discontinuous derivative where atan wraps behind the camera.
   vec3 clouds = textureLod(panorama, vec2(u, v), 0.).rgb;
   float glow = pow(max(0., dot(sun, ray)), 9.);
-  return mix(vec3(.91, .88, .83), clouds * vec3(.91,.99,1.04), smoothstep(-.04,.19,ray.y)) +
-    vec3(.24,.18,.11) * glow;
+  return mix(vec3(.83,.875,.912), clouds * vec3(.84,.982,1.06), smoothstep(-.015,.22,ray.y)) +
+    vec3(.24,.19,.13) * glow;
 }

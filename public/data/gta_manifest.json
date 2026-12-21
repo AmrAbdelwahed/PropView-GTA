@@ -1,7 +1,7 @@
 {
   "regionId": "gta",
   "project": {
-    "title": "PropView GTA — Mississauga & Toronto",
+    "title": "PropView GTA - Mississauga & Toronto",
     "subtitle": "PropTx-Compliant 3D Balcony Sun-View & AI Walkthrough Showcase",
     "coordinates": "43.5945° N · 79.6352° W · SQUARE ONE → TORONTO HARBOUR",
     "sourcePhoto": "/media/photos/gta-window-source.jpg",
@@ -52,7 +52,7 @@
       "geoidOffsetM": -36.38,
       "defaultFloor": 46,
       "defaultExposure": "E",
-      "name": "Absolute World — Square One South Tower",
+      "name": "Absolute World - Square One South Tower",
       "shortName": "Absolute World (Square One)",
       "district": "Mississauga City Centre · L5B 4M4",
       "transitBadge": "2 min to Hazel McCallion LRT · 6 min to Cooksville GO",
@@ -88,7 +88,7 @@
           "walkthroughVideo": "/media/walkthroughs/gta-sq1-walkthrough.mp4",
           "reelVideo": "/media/walkthroughs/gta-sq1-reel-9x16.mp4",
           "floorPlan": "/media/floorplans/gta-sq1-plan.jpg",
-          "recoDisclosure": "AI-synthesized camera motion anchored strictly to actual listing photography (Keyframes 1–3). Zero structural alterations.",
+          "recoDisclosure": "AI-synthesized camera motion anchored strictly to actual listing photography (Keyframes 1-3). Zero structural alterations.",
           "walkthroughPath": [
             { "label": "KF 1 · Kitchen & Island", "time": 0.0, "x": 52, "y": 66 },
             { "label": "KF 2 · Living Salon", "time": 4.0, "x": 50, "y": 43 },
@@ -97,15 +97,15 @@
           "photos": [
             {
               "src": "/media/photos/gta-sq1-entry.jpg",
-              "caption": "Original Listing Photo 1 — White-oak salon & quartz island looking toward Absolute World"
+              "caption": "Original Listing Photo 1 - White-oak salon & quartz island looking toward Absolute World"
             },
             {
               "src": "/media/photos/gta-sq1-mid.jpg",
-              "caption": "Original Listing Photo 2 — Mid-room eye-level view toward sliding glass terrace"
+              "caption": "Original Listing Photo 2 - Mid-room eye-level view toward sliding glass terrace"
             },
             {
               "src": "/media/photos/gta-sq1-window.jpg",
-              "caption": "Original Listing Photo 3 — Wrap-around balcony view over Mississauga & Lake Ontario"
+              "caption": "Original Listing Photo 3 - Wrap-around balcony view over Mississauga & Lake Ontario"
             }
           ]
         },
@@ -134,11 +134,11 @@
           "photos": [
             {
               "src": "/media/photos/gta-sq1-entry.jpg",
-              "caption": "Original Listing Photo 1 — Open-concept living room & waterfall island"
+              "caption": "Original Listing Photo 1 - Open-concept living room & waterfall island"
             },
             {
               "src": "/media/photos/gta-sq1-window.jpg",
-              "caption": "Original Listing Photo 2 — Full-width wrap balcony overlooking Square One"
+              "caption": "Original Listing Photo 2 - Full-width wrap balcony overlooking Square One"
             }
           ]
         }
@@ -152,7 +152,7 @@
       "groundElevationM": 156,
       "defaultFloor": 44,
       "defaultExposure": "E",
-      "name": "M City Flagship — Burnhamthorpe & Hurontario",
+      "name": "M City Flagship - Burnhamthorpe & Hurontario",
       "shortName": "M City Mississauga",
       "district": "Mississauga Downtown Core · L5B 3C2",
       "transitBadge": "Direct Hurontario LRT · 4 min to Hwy 403",
@@ -191,15 +191,15 @@
           "photos": [
             {
               "src": "/media/photos/gta-sq1-entry.jpg",
-              "caption": "Original Listing Photo 1 — Bright east-facing living & kitchen"
+              "caption": "Original Listing Photo 1 - Bright east-facing living & kitchen"
             },
             {
               "src": "/media/photos/gta-sq1-mid.jpg",
-              "caption": "Original Listing Photo 2 — Sunlit hardwood salon"
+              "caption": "Original Listing Photo 2 - Sunlit hardwood salon"
             },
             {
               "src": "/media/photos/gta-sq1-window.jpg",
-              "caption": "Original Listing Photo 3 — Panoramic Mississauga & Lake Ontario view"
+              "caption": "Original Listing Photo 3 - Panoramic Mississauga & Lake Ontario view"
             }
           ]
         }
@@ -213,7 +213,7 @@
       "groundElevationM": 77,
       "defaultFloor": 52,
       "defaultExposure": "NW",
-      "name": "Harbour Plaza Residences — Downtown Toronto",
+      "name": "Harbour Plaza Residences - Downtown Toronto",
       "shortName": "Harbour Plaza (Toronto)",
       "district": "Toronto Waterfront & PATH · M5J 2Z2",
       "transitBadge": "Direct Indoor PATH to Union GO & UP Express",
@@ -249,7 +249,7 @@
           "walkthroughVideo": "/media/walkthroughs/gta-tor-walkthrough.mp4",
           "reelVideo": "/media/walkthroughs/gta-tor-reel-9x16.mp4",
           "floorPlan": "/media/floorplans/gta-tor-plan.jpg",
-          "recoDisclosure": "AI-synthesized camera motion anchored strictly to actual listing photography (Keyframes 1–2). Zero structural alterations.",
+          "recoDisclosure": "AI-synthesized camera motion anchored strictly to actual listing photography (Keyframes 1-2). Zero structural alterations.",
           "walkthroughPath": [
             { "label": "KF 1 · Corner Salon", "time": 0.0, "x": 66, "y": 44 },
             { "label": "KF 2 · CN Tower Glass", "time": 4.8, "x": 82, "y": 33 }
@@ -257,11 +257,11 @@
           "photos": [
             {
               "src": "/media/photos/gta-tor-living.jpg",
-              "caption": "Original Listing Photo 1 — Corner living salon framing CN Tower & Toronto Harbour"
+              "caption": "Original Listing Photo 1 - Corner living salon framing CN Tower & Toronto Harbour"
             },
             {
               "src": "/media/photos/gta-tor-window.jpg",
-              "caption": "Original Listing Photo 2 — Floor-to-ceiling corner glass & architectural pillar"
+              "caption": "Original Listing Photo 2 - Floor-to-ceiling corner glass & architectural pillar"
             }
           ]
         }
@@ -275,7 +275,7 @@
       "groundElevationM": 78,
       "defaultFloor": 19,
       "defaultExposure": "S",
-      "name": "Brightwater Port Credit — Waterfront Suites",
+      "name": "Brightwater Port Credit - Waterfront Suites",
       "shortName": "Port Credit Waterfront",
       "district": "Port Credit Mississauga · L5H 4H2",
       "transitBadge": "4 min to Port Credit GO & Hurontario LRT Terminus",
@@ -313,11 +313,11 @@
           "photos": [
             {
               "src": "/media/photos/gta-tor-living.jpg",
-              "caption": "Original Listing Photo 1 — Lake Ontario & Toronto skyline corner exposure"
+              "caption": "Original Listing Photo 1 - Lake Ontario & Toronto skyline corner exposure"
             },
             {
               "src": "/media/photos/gta-tor-window.jpg",
-              "caption": "Original Listing Photo 2 — Blue-hour shoreline panorama"
+              "caption": "Original Listing Photo 2 - Blue-hour shoreline panorama"
             }
           ]
         }
