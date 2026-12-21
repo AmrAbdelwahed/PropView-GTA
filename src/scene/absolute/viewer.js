@@ -302,17 +302,17 @@ export async function openTower(host, floor, signal, onContext) {
     const wide = name === 'towers',
       street = name === 'street';
     const overviewHeight = canvas.clientWidth < 360 ? 120 : canvas.clientWidth < 540 ? 105 : 94;
-    const height = wide ? overviewHeight : street ? 6.8 : slabY(floor) + 1.5;
+    const height = wide ? overviewHeight : street ? 6.65 : slabY(floor) + 1.5;
     controls.target.set(wide ? twin.x / 2 : 0, height, wide ? twin.z / 2 : 0);
     controls.minDistance = wide ? 105 : street ? 33 : 29;
     controls.maxDistance = wide ? 425 : street ? 50 : 180;
     controls.maxPolarAngle = street ? 2.06 : wide ? 1.81 : 1.89;
     const overviewDistance = canvas.clientWidth < 360 ? 425 : canvas.clientWidth < 851 ? 399 : 333;
-    const distance = wide ? overviewDistance : street ? 45 : 46;
+    const distance = wide ? overviewDistance : street ? 37.8 : 46;
     const direction = wide
       ? new THREE.Vector3(.85, .145, -.53)
       : street
-        ? new THREE.Vector3(-.22, -.062, -.98)
+        ? new THREE.Vector3(1, -.081, 0).applyAxisAngle(camera.up, THREE.MathUtils.degToRad(rotation(2, true)))
         : new THREE.Vector3(.71, .22, -.70);
     camera.position.copy(controls.target).add(direction.normalize().multiplyScalar(distance));
     controls.update();
