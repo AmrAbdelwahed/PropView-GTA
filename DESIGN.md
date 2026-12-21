@@ -18,4 +18,6 @@ Use an 8px spacing rhythm with 16–24px between groups, a maximum content width
 
 ## Residential listings
 
+The import dialog follows the workspace editor. Use one keyboard-accessible drop area, a compact summary, and editable labels paired with uncropped thumbnails. Keep the review actions visible during long selections. On phones, align each thumbnail beside its label. Reserve the accent for actions and focus. Buyers start and pause the photo reel explicitly. Manual navigation stops playback.
+
 For a showing, let buyers browse the agent's own photos and inspect a floor plan before requesting a visit. Use [The Modern House](https://themodernhouse.com/sales-list/the-beach) as a reference for the emphasis on photography, short facts and direct access to plans. Keep PropView's type, colours and controls. Lead with the first exterior image if supplied, keep the price near the address and use ruled sections for details. Never fill missing rooms with stock images. A tap opens the uncropped image. Keep the sun compass north-up with a gold marker and a text equivalent. Distinguish the directional estimate from measured shade.

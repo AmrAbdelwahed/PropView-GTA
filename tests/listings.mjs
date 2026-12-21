@@ -63,6 +63,7 @@ assert.equal((await mine(a)).length, 0);
 const home = {
   property_type: 'detached',
   title: '3008 Britannia Rd W, Mississauga, ON L5M 6K2',
+  mls_number: 'W14234539',
   price: 'Test only',
   agent_email: 'agent@example.org',
   parking: 0,
@@ -72,8 +73,14 @@ const home = {
 assert.ok((await a.from('listings').insert({ ...home, floor: 1 })).error);
 assert.ok((await a.from('listings').insert({ ...home, property_type: 'condo' })).error);
 assert.ok((await a.from('listings').insert({ ...home, property_type: 'invalid' })).error);
-assert.throws(() => validateFiles({ photo: Array(20).fill(image), yard: Array(21).fill(image) }, true));
+validateFiles({ photo: Array(39).fill(image), yard: Array(21).fill(image) }, true);
+assert.throws(() => validateFiles({ photo: Array(40).fill(image), yard: Array(21).fill(image) }, true));
 let house = await saveDraft(a, null, home, { photo: [image], yard: [image], plan: [image], upper: [image] });
+assert.equal(house.mls_number, home.mls_number);
+assert.equal((await a.from('listings').insert(home)).error.code, '23505');
+assert.ok((await a.from('listings').insert({ ...home, mls_number: 'https://example.org' })).error);
+const otherOwner = await saveDraft(b, null, home, {});
+await deleteDraft(b, await change(b, otherOwner, { status: 'archived' }));
 assert.equal(await readListing(guest, house.id, false, true), null);
 assert.equal(await readListing(b, house.id, true), null);
 await assert.rejects(change(b, house, { agent_email: 'other@example.org' }));
@@ -86,6 +93,8 @@ assert.deepEqual(
   ['photo', 'plan', 'upper', 'lower'],
 );
 assert.equal(publicHome.agent_email, undefined);
+assert.equal(publicHome.mls_number, undefined);
+assert.equal((await readListing(guest, house.id, false, true)).mls_number, undefined);
 assert.equal(publicHome.parking, 0);
 assert.equal(publicHome.owner_id, undefined);
 assert.equal((await readListing(guest, house.id, false, true)).agent_email, home.agent_email);

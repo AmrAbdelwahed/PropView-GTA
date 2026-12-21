@@ -36,7 +36,10 @@
       <span class="eyebrow" id="owner"></span>
       <h1>My listings</h1>
     </div>
-    <button class="hud-btn hud-btn-gold" id="new-listing">+ New listing</button>
+    <div class="row-actions">
+      <button class="hud-btn" id="import-listing">Import listing</button>
+      <button class="hud-btn hud-btn-gold" id="new-listing">+ New listing</button>
+    </div>
   </div>
   <p id="empty-list">Start with a private draft. You decide when to publish.</p>
   <div id="listing-rows"></div>
@@ -64,6 +67,16 @@
           required
           maxlength="160"
           placeholder="60 Absolute Avenue, Suite 3804"
+          autocomplete="off"
+        />
+      </label>
+      <label class="form-field"
+        ><span>MLS number (private, optional)</span>
+        <input
+          name="mls_number"
+          maxlength="16"
+          pattern="[a-zA-Z]{0,4}[0-9]{5,12}"
+          title="Up to four letters followed by 5 to 12 digits"
           autocomplete="off"
         />
       </label>

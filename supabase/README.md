@@ -40,6 +40,8 @@ For interactive local testing run `npm run dev:listings` and visit http://127.0.
 
 ## Access model
 
+The listing imports migration allows 65 media references (60 home photos, four plans and a video in the editor). An optional normalized MLS number is private to the owner and excluded from both public projections. Each owner can have one active draft or published listing per MLS number. Archive an existing record before reusing its number. Restoring also checks uniqueness.
+
 The residential migration keeps existing rows as condos and preserves private storage paths. For new uploads, `media_sections` pairs each filename with a room or level. Legacy rows fall back to filename prefixes. Both public lookups require a published UUID. `get_branded_listing` includes the optional public agent fields, while `get_published_listing` omits them. Both omit the owner's ID. Unbranded mode is a presentation choice, not an access control.
 
 RLS restricts listing rows to the owner. The only public lookup returns the selected fields of a single published UUID. It deliberately omits the owner's ID. Storage policies permit private uploads to the owner's draft and signing only referenced published files for visitors. File names are generated UUIDs. Uploads are staged before a revision-checked update, so a stale browser cannot overwrite a newer edit. Deletion clears references and removes the folder's contents before removing the row. Interrupted uploads may leave unused private files until the listing is deleted.

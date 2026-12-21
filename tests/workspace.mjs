@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 import { local, config as localConfig } from '../scripts/local-listings.mjs';
 import { credentials, emailLink } from './localSupabase.mjs';
 import { checkResidential } from './residential.mjs';
+import { checkImport } from './import-browser.mjs';
 
 const out = process.env.RENDER_OUTPUT;
 if (out) mkdirSync(out, { recursive: true });
@@ -196,6 +197,7 @@ try {
   await p.waitForSelector('#empty-list');
   console.log('Local recovery email, password change and new login passed');
   await checkResidential({p,go,fresh,shot});
+  await checkImport({p,go,fresh,shot});
   assert.deepEqual(errors, []);
   console.log('Sign-out, sign-in, revoked links, archive, restore and deletion passed');
 } finally {

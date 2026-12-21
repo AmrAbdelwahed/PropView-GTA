@@ -9,7 +9,7 @@
     "build": "vite build",
     "build:pages": "VITE_BASE_PATH=/PropView-GTA/ vite build",
     "preview": "vite preview",
-    "test": "node --test tests/rendering.test.mjs",
+    "test": "node --test tests/rendering.test.mjs tests/import.test.mjs",
     "test:browser": "node tests/render.mjs",
     "test:listings": "node tests/listings.mjs && node tests/workspace.mjs"
   },
@@ -23,6 +23,9 @@
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@supabase/supabase-js": "^2.120.1",
     "3d-tiles-renderer": "^0.5.5",
+    "fflate": "^0.8.4",
+    "papaparse": "^5.7.2",
+    "pdfjs-dist": "^6.5.438",
     "three": "^0.183.2"
   }
 }

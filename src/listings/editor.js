@@ -1,4 +1,14 @@
-import { types, rooms, plans, contacts, homeFields, sectionAt, fileKind, lookupAddress } from './property.js';
+import {
+  types,
+  rooms,
+  plans,
+  contacts,
+  homeFields,
+  sectionAt,
+  fileKind,
+  lookupAddress,
+  homePhotoLimit,
+} from './property.js';
 
 export function setupEditor(form) {
   const el = (id) => form.querySelector('#' + id);
@@ -63,7 +73,9 @@ export function setupEditor(form) {
       : { photo: 'Listing photos', balcony: 'Balcony photo', plan: 'Floor plan' };
     labels.video = 'Walkthrough video';
     el('media-limit').textContent = home
-      ? 'Up to 40 photos across all rooms. The first exterior photo opens the tour. Add one plan per level.'
+      ? 'Up to ' +
+        homePhotoLimit +
+        ' photos across all rooms. The first exterior photo opens the tour. Add one plan per level.'
       : 'Up to 12 listing photos.';
     for (const [section, label] of Object.entries(labels)) {
       const count = editing?.media.filter((_, i) => sectionAt(editing, i) === section).length;
@@ -133,6 +145,7 @@ export function setupEditor(form) {
   let previousType;
   const keys = [
     'title',
+    'mls_number',
     'price',
     'floor',
     'corridor',
@@ -145,7 +158,7 @@ export function setupEditor(form) {
     ...contacts,
   ];
   return {
-    reset(row) {
+    reset(row, groups = {}) {
       editing = row;
       cancelSearch();
       if (row) for (const key of keys) f[key].value = row[key] ?? '';
@@ -156,11 +169,17 @@ export function setupEditor(form) {
       el('contact-details').open = Boolean(row && contacts.some((k) => row[k]));
       sync();
       uploads();
+      for (const [section, files] of Object.entries(groups)) {
+        const transfer = new DataTransfer();
+        for (const file of files) transfer.items.add(file);
+        f[section].files = transfer.files;
+      }
     },
     values() {
       const fields = {};
       for (const key of keys) fields[key] = f[key].disabled ? null : f[key].value.trim() || null;
       fields.description ||= '';
+      if (fields.mls_number) fields.mls_number = fields.mls_number.toUpperCase();
       if (!fields.title || !fields.price) throw Error('Enter an address and price.');
       if (Boolean(fields.lat) !== Boolean(fields.lng)) {
         el('coordinates').open = true;

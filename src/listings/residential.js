@@ -67,6 +67,38 @@ function gallery(section, assets, labels, isPlan = false) {
   if (!isPlan) img.fetchPriority = 'high';
   for (const key of new Set(files.map((a) => a.section))) select.add(new Option(labels[key], key));
   let index = 0;
+  // A buyer starts the reel. Wait for each image to load before timing its slide.
+  let playing = false,
+    timer;
+  const reel = document.createElement('button');
+  function pause() {
+    playing = false;
+    clearTimeout(timer);
+    reel.textContent = 'Play reel';
+  }
+  function advance() {
+    clearTimeout(timer);
+    if (playing)
+      timer = setTimeout(() => {
+        if (document.hidden || !section.isConnected || index === files.length - 1) pause();
+        else show(index + 1);
+      }, 3500);
+  }
+  if (!isPlan && files.length > 1) {
+    reel.className = 'hud-btn';
+    pause();
+    reel.onclick = () => {
+      if (playing) return pause();
+      playing = true;
+      reel.textContent = 'Pause reel';
+      if (index === files.length - 1) show(0);
+      else if (img.complete) advance();
+    };
+    section.querySelector('.gallery-controls .row-actions').prepend(reel);
+    section.addEventListener('focusin', (event) => {
+      if (event.target !== reel) pause();
+    });
+  }
   function show(at) {
     index = (at + files.length) % files.length;
     const { section: key, url } = files[index];
@@ -88,23 +120,30 @@ function gallery(section, assets, labels, isPlan = false) {
   }
   img.onload = () => {
     note.textContent = 'Expand';
+    advance();
   };
   img.onerror = () => {
+    pause();
     note.textContent = 'Image unavailable. Refresh to retry.';
   };
-  select.onchange = () => show(files.findIndex((a) => a.section === select.value));
+  const manual = (at) => {
+    pause();
+    show(at);
+  };
+  select.onchange = () => manual(files.findIndex((a) => a.section === select.value));
   for (const b of section.querySelectorAll('[data-step]')) {
     b.disabled = files.length === 1;
-    b.onclick = () => show(index + Number(b.dataset.step));
+    b.onclick = () => manual(index + Number(b.dataset.step));
   }
   section.onkeydown = (event) => {
     if (event.target === select) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
-      show(index + (event.key === 'ArrowLeft' ? -1 : 1));
+      manual(index + (event.key === 'ArrowLeft' ? -1 : 1));
     }
   };
   main.onclick = () => {
+    pause();
     dialog.showModal();
     show(index);
   };

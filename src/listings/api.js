@@ -1,4 +1,4 @@
-import { sectionAt, fileKind } from './property.js';
+import { sectionAt, fileKind, homePhotoLimit } from './property.js';
 import { createClient } from '@supabase/supabase-js';
 
 export function connect(url, key, owner = false) {
@@ -54,7 +54,7 @@ export async function change(db, row, patch) {
 }
 
 export function validateFiles(groups, home = false) {
-  const max = home ? 40 : 12;
+  const max = home ? homePhotoLimit : 12;
   let photos = 0;
   for (const [section, files] of Object.entries(groups)) {
     const kind = fileKind(section);
@@ -75,7 +75,7 @@ export function validateFiles(groups, home = false) {
 
 // New files are staged under unique paths. A single revision-checked row
 // update switches the listing to the new set only when every upload succeeds.
-export async function saveDraft(db, previous, fields, groups) {
+export async function saveDraft(db, previous, fields, groups, progress = () => {}) {
   const home = (fields.property_type ?? previous?.property_type ?? 'condo') !== 'condo';
   validateFiles(groups, home);
   const sections = [],
@@ -95,11 +95,12 @@ export async function saveDraft(db, previous, fields, groups) {
       (n, [key, files]) => n + (fileKind(key) === 'photo' ? files?.length || 0 : 0),
       0,
     );
-  if (total > (home ? 40 : 12)) throw Error('Too many photos including previously saved rooms.');
+  if (total > (home ? homePhotoLimit : 12)) throw Error('Too many photos including previously saved rooms.');
   const row = previous || result(await db.from(table).insert(fields).select().single());
   if (row.status !== 'draft') throw Error('Move the listing back to drafts before editing.');
   const storage = db.storage.from(bucket);
   const uploaded = [];
+  const queue = [];
   let saved;
   try {
     for (const [section, files] of Object.entries(groups)) {
@@ -107,9 +108,21 @@ export async function saveDraft(db, previous, fields, groups) {
       for (const file of files || []) {
         sections.push(section);
         const name = kind + '-' + crypto.randomUUID() + '.' + formats[file.type];
-        result(await storage.upload(row.id + '/' + name, file, { cacheControl: '60' }));
-        uploaded.push(name);
+        queue.push({ name, file });
       }
+    }
+    // Keep gallery order independent of network timing. Settle each batch before cleanup.
+    for (let i = 0; i < queue.length; i += 3) {
+      const batch = await Promise.allSettled(
+        queue.slice(i, i + 3).map(async ({ name, file }) => {
+          result(await storage.upload(row.id + '/' + name, file, { cacheControl: '60' }));
+          return name;
+        }),
+      );
+      for (const entry of batch) if (entry.status === 'fulfilled') uploaded.push(entry.value);
+      const failure = batch.find((entry) => entry.status === 'rejected');
+      if (failure) throw failure.reason;
+      progress(uploaded.length, queue.length);
     }
     saved = await change(db, row, { ...fields, media: kept.concat(uploaded), media_sections: sections });
   } catch (error) {

@@ -1,0 +1,74 @@
+<dialog id="import-home" class="editorial-modal" aria-labelledby="import-title">
+  <div class="modal-inner">
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow" id="import-step">Residential · 1 of 3</span>
+        <h2 id="import-title">Import a listing</h2>
+      </div>
+      <button class="icon-close-btn" type="button" aria-label="Close import">✕</button>
+    </div>
+    <form class="studio-form" id="import-source">
+      <label class="form-field"
+        ><span>MLS number or listing URL (optional)</span>
+        <input
+          id="import-ref"
+          placeholder="W14234538 or https://…"
+          maxlength="2000"
+          autocomplete="off"
+          autofocus
+          aria-describedby="import-hint"
+        />
+      </label>
+      <p id="import-hint">
+        Links help match your export. PropView doesn’t download listings. Add a CSV or searchable PDF for
+        details and your own photos.
+      </p>
+      <label id="import-drop">
+        <input
+          type="file"
+          multiple
+          accept=".csv,.pdf,.zip,.jpg,.jpeg,.png,.webp"
+          aria-label="Choose listing files"
+        />
+        <strong>Drop files or <span>browse</span></strong>
+        <span>One listing sheet · One photo ZIP or individual images</span>
+        <span>JPEG, PNG or WebP · 250 MB total</span>
+      </label>
+      <div class="row-actions">
+        <a id="import-template" download>Download example CSV</a>
+        <button type="button" class="text-action" id="import-example">Try example</button>
+      </div>
+      <div id="selected-files"></div>
+      <p>
+        Use only material you have permission to share. Saving uploads the selected media and listing details.
+        The sheet and ZIP stay on this device.
+      </p>
+      <button class="hud-btn hud-btn-gold">Prepare listing</button>
+    </form>
+    <form class="studio-form" id="import-review" hidden>
+      <div id="import-summary">
+        <strong></strong>
+        <p></p>
+      </div>
+      <label class="form-field"
+        ><span>Home type</span
+        ><select id="import-type" required>
+          <option value="">Choose a home type</option>
+        </select></label
+      >
+      <div id="import-photos">
+        <div class="eyebrow"></div>
+        <p>
+          Check the labels suggested from file names. The first exterior photo opens the tour. Choose one plan
+          per level.
+        </p>
+        <div id="photo-labels"></div>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="hud-btn" id="import-back">Back</button>
+        <button class="hud-btn hud-btn-gold">Review listing</button>
+      </div>
+    </form>
+    <p id="import-status" role="status" tabindex="-1"></p>
+  </div>
+</dialog>

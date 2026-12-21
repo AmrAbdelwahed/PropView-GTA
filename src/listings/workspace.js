@@ -21,6 +21,8 @@ function confirmAction(label, message) {
 }
 
 function message(error) {
+  if (error.code === '23505')
+    return 'This MLS number is already in My listings. Edit or archive the existing listing first.';
   return error.code === 'PGRST116'
     ? 'This listing changed. Reload and try again.'
     : error.message || 'Could not reach the listing service. Please retry.';
@@ -139,21 +141,34 @@ export async function openWorkspace(root, db) {
   };
 
   const listingEditor = setupEditor(form);
-  function edit(row) {
+  function edit(row, imported) {
     editing = row;
     form.reset();
     el('coordinates').open = row?.lat != null;
     el('editor-note').textContent = '';
-    el('editor-title').textContent = row ? 'Edit draft' : 'New listing';
+    el('editor-title').textContent = row
+      ? 'Edit draft'
+      : imported
+        ? 'Review listing · 3 of 3'
+        : 'New listing';
     el('retained').textContent = row?.media.length
       ? 'Saved files (' + row.media.length + '). New uploads replace only the selected categories.'
       : '';
-    listingEditor.reset(row);
+    listingEditor.reset(imported ? { ...imported.fields, media: [] } : row, imported?.groups);
     editor.showModal();
     editor.querySelector('.modal-inner').scrollTop = 0;
   }
   el('new-listing').onclick = () => edit(null);
+  el('import-listing').onclick = async () => {
+    try {
+      const { openImport } = await import('./import/dialog.js');
+      openImport(root, (result) => edit(null, result));
+    } catch (error) {
+      status.textContent = message(error);
+    }
+  };
   editor.querySelector('[data-close]').onclick = () => editor.close();
+  editor.onclose = () => form.reset();
   editor.oncancel = (event) => {
     if (form.inert) event.preventDefault();
   };
@@ -165,7 +180,9 @@ export async function openWorkspace(root, db) {
     info.textContent = 'Saving your private draft…';
     try {
       const { fields, groups } = listingEditor.values();
-      await saveDraft(db, editing, fields, groups);
+      await saveDraft(db, editing, fields, groups, (done, count) => {
+        info.textContent = 'Saving private media · ' + done + ' of ' + count;
+      });
       editor.close();
       await dashboard(user, 'Private draft saved.');
     } catch (error) {
@@ -183,6 +200,7 @@ export async function openWorkspace(root, db) {
     item.querySelector('.eyebrow').textContent = row.status;
     item.querySelector('h2').textContent = row.title;
     item.querySelector('p').textContent = [
+      row.mls_number,
       row.price,
       row.property_type === 'condo' ? 'Floor ' + row.floor : types[row.property_type],
       row.exposure && (row.property_type === 'condo' ? row.exposure : row.exposure + ' yard'),

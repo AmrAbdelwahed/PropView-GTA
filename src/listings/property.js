@@ -1,3 +1,4 @@
+export const homePhotoLimit = 60;
 export const types = {
   condo: 'Condo / Apartment',
   detached: 'Detached',
